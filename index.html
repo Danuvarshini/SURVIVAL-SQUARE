@@ -27,6 +27,19 @@
         <span id="status-value" class="hud-value status-playing">PLAYING</span>
       </div>
     </section>
+
+    <section class="arena-wrapper">
+      <canvas id="game-canvas" width="520" height="520" aria-label="Survival Square Arena"></canvas>
+
+      <div id="overlay" class="overlay hidden" role="dialog" aria-live="polite">
+        <div class="overlay-card">
+          <h2 id="overlay-title" class="overlay-title">GAME OVER</h2>
+          <p id="overlay-message" class="overlay-message">You collided with an obstacle.</p>
+          <p class="overlay-score">Final Score: <span id="overlay-score-value">0</span></p>
+          <button id="restart-btn" class="restart-btn" type="button">RESTART</button>
+        </div>
+      </div>
+    </section>
   </main>
   <script src="game.js"></script>
 </body>
