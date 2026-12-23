@@ -209,3 +209,4 @@
   requestAnimationFrame(gameLoop);
 })();
 // Phase 2 configuration marker
+// Phase 2 direction-shifting hazard pattern and speed ramp
