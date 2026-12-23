@@ -72,3 +72,4 @@
     );
   }
   // Timer: 30s survival countdown and score calculation
+  // HUD updates and GAME OVER / LEVEL COMPLETED overlays
