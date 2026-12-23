@@ -208,3 +208,4 @@
   createInitialState();
   requestAnimationFrame(gameLoop);
 })();
+// Phase 2 configuration marker
