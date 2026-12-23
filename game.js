@@ -73,3 +73,4 @@
   }
   // Timer: 30s survival countdown and score calculation
   // HUD updates and GAME OVER / LEVEL COMPLETED overlays
+  // Arena grid, glowing player square, and red obstacles rendering
