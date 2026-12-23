@@ -12,6 +12,21 @@
       <h1 class="game-title">SURVIVAL SQUARE</h1>
       <p class="game-subtitle">Survive 30 seconds. Dodge the red obstacles.</p>
     </header>
+
+    <section class="hud" aria-label="Game HUD">
+      <div class="hud-item">
+        <span class="hud-label">TIME</span>
+        <span id="timer-value" class="hud-value">30.0s</span>
+      </div>
+      <div class="hud-item">
+        <span class="hud-label">SCORE</span>
+        <span id="score-value" class="hud-value">0</span>
+      </div>
+      <div class="hud-item">
+        <span class="hud-label">STATUS</span>
+        <span id="status-value" class="hud-value status-playing">PLAYING</span>
+      </div>
+    </section>
   </main>
   <script src="game.js"></script>
 </body>
