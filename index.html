@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
@@ -8,51 +8,7 @@
 </head>
 <body>
   <main class="game-shell">
-    <header class="game-header">
-      <h1 class="game-title">SURVIVAL SQUARE</h1>
-      <p class="game-subtitle">Survive 30 seconds. Dodge the red obstacles.</p>
-    </header>
-
-    <section class="hud" aria-label="Game HUD">
-      <div class="hud-item">
-        <span class="hud-label">PHASE</span>
-        <span id="phase-value" class="hud-value">PHASE 1</span>
-      </div>
-      <div class="hud-item">
-        <span class="hud-label">TIME</span>
-        <span id="timer-value" class="hud-value">30.0s</span>
-      </div>
-      <div class="hud-item">
-        <span class="hud-label">SCORE</span>
-        <span id="score-value" class="hud-value">0</span>
-      </div>
-      <div class="hud-item">
-        <span class="hud-label">STATUS</span>
-        <span id="status-value" class="hud-value status-playing">PLAYING</span>
-      </div>
-    </section>
-
-    <section class="arena-wrapper">
-      <canvas id="game-canvas" width="520" height="520" aria-label="Survival Square Arena"></canvas>
-
-      <div id="overlay" class="overlay hidden" role="dialog" aria-live="polite">
-        <div class="overlay-card">
-          <h2 id="overlay-title" class="overlay-title">GAME OVER</h2>
-          <p id="overlay-message" class="overlay-message">You collided with an obstacle.</p>
-          <p class="overlay-score">Final Score: <span id="overlay-score-value">0</span></p>
-          <button id="restart-btn" class="restart-btn" type="button">RESTART</button>
-        </div>
-      </div>
-    </section>
-
-    <footer class="controls-bar">
-      <div class="controls-hint">
-        Move: <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> or <kbd>↑</kbd> <kbd>↓</kbd> <kbd>←</kbd> <kbd>→</kbd>
-      </div>
-      <button id="hud-restart-btn" class="secondary-btn" type="button">Restart</button>
-    </footer>
   </main>
-
   <script src="game.js"></script>
 </body>
 </html>
