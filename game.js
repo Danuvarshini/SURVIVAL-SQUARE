@@ -17,6 +17,24 @@
     speed: PLAYER_SPEED,
   };
 
+  function updatePlayer(dt) {
+    let moveX = 0;
+    let moveY = 0;
+    if (keys.has("ArrowLeft") || keys.has("KeyA")) moveX -= 1;
+    if (keys.has("ArrowRight") || keys.has("KeyD")) moveX += 1;
+    if (keys.has("ArrowUp") || keys.has("KeyW")) moveY -= 1;
+    if (keys.has("ArrowDown") || keys.has("KeyS")) moveY += 1;
+
+    if (moveX !== 0 && moveY !== 0) {
+      const invSqrt2 = 1 / Math.SQRT2;
+      moveX *= invSqrt2;
+      moveY *= invSqrt2;
+    }
+
+    player.x = Math.max(0, Math.min(ARENA_SIZE - player.size, player.x + moveX * player.speed * dt));
+    player.y = Math.max(0, Math.min(ARENA_SIZE - player.size, player.y + moveY * player.speed * dt));
+  }
+
   window.addEventListener("keydown", (event) => {
     const tracked = ["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "KeyW", "KeyA", "KeyS", "KeyD"];
     if (tracked.includes(event.code)) {
@@ -24,12 +42,6 @@
       keys.add(event.code);
     }
   });
-
-  window.addEventListener("keyup", (event) => {
-    keys.delete(event.code);
-  });
-
-  window.addEventListener("blur", () => {
-    keys.clear();
-  });
+  window.addEventListener("keyup", (event) => keys.delete(event.code));
+  window.addEventListener("blur", () => keys.clear());
 })();
