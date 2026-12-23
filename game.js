@@ -71,3 +71,4 @@
       a.y + a.size > b.y
     );
   }
+  // Timer: 30s survival countdown and score calculation
