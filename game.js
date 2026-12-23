@@ -17,6 +17,11 @@
     speed: PLAYER_SPEED,
   };
 
+  let obstacles = [
+    { x: 64, y: 72, size: OBSTACLE_SIZE, vx: 215, vy: 175 },
+    { x: ARENA_SIZE - 64 - OBSTACLE_SIZE, y: ARENA_SIZE - 84 - OBSTACLE_SIZE, size: OBSTACLE_SIZE, vx: -190, vy: 225 },
+  ];
+
   function updatePlayer(dt) {
     let moveX = 0;
     let moveY = 0;
