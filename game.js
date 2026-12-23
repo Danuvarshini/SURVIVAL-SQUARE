@@ -40,6 +40,19 @@
     player.y = Math.max(0, Math.min(ARENA_SIZE - player.size, player.y + moveY * player.speed * dt));
   }
 
+  function updateObstacles(dt) {
+    for (const obs of obstacles) {
+      obs.x += obs.vx * dt;
+      obs.y += obs.vy * dt;
+
+      if (obs.x <= 0) { obs.x = 0; obs.vx = Math.abs(obs.vx); }
+      else if (obs.x + obs.size >= ARENA_SIZE) { obs.x = ARENA_SIZE - obs.size; obs.vx = -Math.abs(obs.vx); }
+
+      if (obs.y <= 0) { obs.y = 0; obs.vy = Math.abs(obs.vy); }
+      else if (obs.y + obs.size >= ARENA_SIZE) { obs.y = ARENA_SIZE - obs.size; obs.vy = -Math.abs(obs.vy); }
+    }
+  }
+
   window.addEventListener("keydown", (event) => {
     const tracked = ["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "KeyW", "KeyA", "KeyS", "KeyD"];
     if (tracked.includes(event.code)) {
