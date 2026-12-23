@@ -56,3 +56,45 @@ body {
   font-size: 0.9rem;
   color: var(--text-muted);
 }
+.hud {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.hud-item {
+  background: rgba(9, 14, 26, 0.9);
+  border: 1px solid var(--border-subtle);
+  border-radius: 10px;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.hud-label {
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  color: var(--text-muted);
+}
+
+.hud-value {
+  font-size: 1.05rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.status-playing {
+  color: var(--accent-cyan);
+}
+
+.status-gameover {
+  color: var(--accent-red);
+}
+
+.status-completed {
+  color: var(--accent-green);
+}
