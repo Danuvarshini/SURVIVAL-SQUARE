@@ -2,6 +2,7 @@
   const canvas = document.getElementById("game-canvas");
   const ctx = canvas.getContext("2d");
 
+  const phaseValueEl = document.getElementById("phase-value");
   const timerValueEl = document.getElementById("timer-value");
   const scoreValueEl = document.getElementById("score-value");
   const statusValueEl = document.getElementById("status-value");
@@ -14,45 +15,75 @@
   const hudRestartBtn = document.getElementById("hud-restart-btn");
 
   const ARENA_SIZE = canvas.width;
-  const SURVIVAL_DURATION = 30;
+  const PHASE_1_DURATION = 30;
+  const PHASE_2_DURATION = 45;
   const PLAYER_SIZE = 28;
   const PLAYER_SPEED = 270;
   const OBSTACLE_SIZE = 32;
 
   const keys = new Set();
 
+  let currentPhase = 1;
   let gameState = "playing";
-  let timeRemaining = SURVIVAL_DURATION;
+  let timeRemaining = PHASE_1_DURATION;
+  let baseScore = 0;
   let score = 0;
   let lastTimestamp = 0;
 
   let player = null;
   let obstacles = [];
 
-  function createInitialState() {
+  function resetPlayerToCenter() {
     player = {
       x: (ARENA_SIZE - PLAYER_SIZE) / 2,
       y: (ARENA_SIZE - PLAYER_SIZE) / 2,
       size: PLAYER_SIZE,
       speed: PLAYER_SPEED,
     };
+  }
 
-    obstacles = [
-      { x: 64, y: 72, size: OBSTACLE_SIZE, vx: 215, vy: 175 },
-      { x: ARENA_SIZE - 64 - OBSTACLE_SIZE, y: ARENA_SIZE - 84 - OBSTACLE_SIZE, size: OBSTACLE_SIZE, vx: -190, vy: 225 },
+  function createPhase1Obstacles() {
+    return [
+      { x: 64, y: 72, size: OBSTACLE_SIZE, vx: 215, vy: 175, pattern: "linear" },
+      { x: ARENA_SIZE - 64 - OBSTACLE_SIZE, y: ARENA_SIZE - 84 - OBSTACLE_SIZE, size: OBSTACLE_SIZE, vx: -190, vy: 225, pattern: "linear" },
     ];
+  }
 
-    timeRemaining = SURVIVAL_DURATION;
-    score = 0;
-    gameState = "playing";
+  function createPhase2Obstacles() {
+    return [
+      { x: 52, y: 52, size: OBSTACLE_SIZE, vx: 210, vy: 185, pattern: "linear" },
+      { x: ARENA_SIZE - 52 - OBSTACLE_SIZE, y: 60, size: OBSTACLE_SIZE, vx: -195, vy: 215, pattern: "linear" },
+      { x: 60, y: ARENA_SIZE - 60 - OBSTACLE_SIZE, size: OBSTACLE_SIZE, vx: 185, vy: -205, pattern: "shift", shiftTimer: 1.4, shiftInterval: 1.8 },
+      { x: ARENA_SIZE - 60 - OBSTACLE_SIZE, y: ARENA_SIZE - 60 - OBSTACLE_SIZE, size: OBSTACLE_SIZE, vx: -220, vy: -175, pattern: "shift", shiftTimer: 0.9, shiftInterval: 1.5 },
+    ];
+  }
+
+  function startPhase(phase) {
+    currentPhase = phase;
+    resetPlayerToCenter();
     keys.clear();
+
+    if (phase === 1) {
+      timeRemaining = PHASE_1_DURATION;
+      baseScore = 0;
+      score = 0;
+      obstacles = createPhase1Obstacles();
+    } else {
+      timeRemaining = PHASE_2_DURATION;
+      baseScore = score;
+      obstacles = createPhase2Obstacles();
+    }
+
+    gameState = "playing";
     overlayEl.classList.add("hidden");
     updateHud();
   }
 
   function updateHud() {
+    phaseValueEl.textContent = PHASE ;
     timerValueEl.textContent = ${Math.max(0, timeRemaining).toFixed(1)}s;
     scoreValueEl.textContent = String(score);
+
     statusValueEl.classList.remove("status-playing", "status-gameover", "status-completed");
     if (gameState === "playing") {
       statusValueEl.textContent = "PLAYING";
@@ -60,23 +91,35 @@
     } else if (gameState === "gameover") {
       statusValueEl.textContent = "GAME OVER";
       statusValueEl.classList.add("status-gameover");
-    } else {
+    } else if (gameState === "phase1_completed") {
       statusValueEl.textContent = "LEVEL COMPLETED";
+      statusValueEl.classList.add("status-completed");
+    } else {
+      statusValueEl.textContent = "FINAL VICTORY";
       statusValueEl.classList.add("status-completed");
     }
   }
 
   function showEndOverlay(type) {
     overlayTitleEl.classList.remove("gameover", "completed");
+
     if (type === "gameover") {
       overlayTitleEl.textContent = "GAME OVER";
       overlayTitleEl.classList.add("gameover");
-      overlayMessageEl.textContent = "You touched a red obstacle.";
-    } else {
+      overlayMessageEl.textContent = You touched a red obstacle in Phase .;
+      restartBtn.textContent = "RESTART";
+    } else if (type === "phase1_completed") {
       overlayTitleEl.textContent = "LEVEL COMPLETED";
       overlayTitleEl.classList.add("completed");
-      overlayMessageEl.textContent = "You survived all 30 seconds!";
+      overlayMessageEl.textContent = "Phase 1 cleared! Ready for Phase 2 (45s, 4 obstacles)?";
+      restartBtn.textContent = "START PHASE 2";
+    } else {
+      overlayTitleEl.textContent = "FINAL VICTORY";
+      overlayTitleEl.classList.add("completed");
+      overlayMessageEl.textContent = "You survived both phases and conquered the arena!";
+      restartBtn.textContent = "PLAY AGAIN";
     }
+
     overlayScoreValueEl.textContent = String(score);
     overlayEl.classList.remove("hidden");
   }
@@ -100,11 +143,32 @@
   }
 
   function updateObstacles(dt) {
+    const speedMultiplier =
+      currentPhase === 2
+        ? 1 + 0.45 * ((PHASE_2_DURATION - timeRemaining) / PHASE_2_DURATION)
+        : 1;
+
     for (const obs of obstacles) {
-      obs.x += obs.vx * dt;
-      obs.y += obs.vy * dt;
+      if (obs.pattern === "shift") {
+        obs.shiftTimer -= dt;
+        if (obs.shiftTimer <= 0) {
+          obs.shiftTimer = obs.shiftInterval;
+          const angle = (Math.random() * 70 - 35) * (Math.PI / 180);
+          const cos = Math.cos(angle);
+          const sin = Math.sin(angle);
+          const nextVx = obs.vx * cos - obs.vy * sin;
+          const nextVy = obs.vx * sin + obs.vy * cos;
+          obs.vx = nextVx;
+          obs.vy = nextVy;
+        }
+      }
+
+      obs.x += obs.vx * speedMultiplier * dt;
+      obs.y += obs.vy * speedMultiplier * dt;
+
       if (obs.x <= 0) { obs.x = 0; obs.vx = Math.abs(obs.vx); }
       else if (obs.x + obs.size >= ARENA_SIZE) { obs.x = ARENA_SIZE - obs.size; obs.vx = -Math.abs(obs.vx); }
+
       if (obs.y <= 0) { obs.y = 0; obs.vy = Math.abs(obs.vy); }
       else if (obs.y + obs.size >= ARENA_SIZE) { obs.y = ARENA_SIZE - obs.size; obs.vy = -Math.abs(obs.vy); }
     }
@@ -116,8 +180,10 @@
 
   function update(dt) {
     if (gameState !== "playing") return;
+
     updatePlayer(dt);
     updateObstacles(dt);
+
     for (const obs of obstacles) {
       if (checkCollision(player, obs)) {
         gameState = "gameover";
@@ -126,15 +192,27 @@
         return;
       }
     }
+
+    const phaseDuration = currentPhase === 1 ? PHASE_1_DURATION : PHASE_2_DURATION;
     timeRemaining = Math.max(0, timeRemaining - dt);
-    score = Math.floor((SURVIVAL_DURATION - timeRemaining) * 100);
+    const elapsed = phaseDuration - timeRemaining;
+    const pointsPerSecond = currentPhase === 1 ? 100 : 150;
+    score = baseScore + Math.floor(elapsed * pointsPerSecond);
+
     if (timeRemaining <= 0) {
-      score = SURVIVAL_DURATION * 100;
-      gameState = "completed";
-      updateHud();
-      showEndOverlay("completed");
+      score = baseScore + phaseDuration * pointsPerSecond;
+      if (currentPhase === 1) {
+        gameState = "phase1_completed";
+        updateHud();
+        showEndOverlay("phase1_completed");
+      } else {
+        gameState = "victory";
+        updateHud();
+        showEndOverlay("victory");
+      }
       return;
     }
+
     updateHud();
   }
 
@@ -187,9 +265,15 @@
     requestAnimationFrame(gameLoop);
   }
 
-  function restartGame() {
-    createInitialState();
+  function handleOverlayAction() {
     lastTimestamp = 0;
+    if (gameState === "phase1_completed") startPhase(2);
+    else startPhase(1);
+  }
+
+  function restartFromPhase1() {
+    lastTimestamp = 0;
+    startPhase(1);
   }
 
   window.addEventListener("keydown", (event) => {
@@ -202,11 +286,9 @@
   window.addEventListener("keyup", (event) => keys.delete(event.code));
   window.addEventListener("blur", () => keys.clear());
 
-  restartBtn.addEventListener("click", restartGame);
-  hudRestartBtn.addEventListener("click", restartGame);
+  restartBtn.addEventListener("click", handleOverlayAction);
+  hudRestartBtn.addEventListener("click", restartFromPhase1);
 
-  createInitialState();
+  startPhase(1);
   requestAnimationFrame(gameLoop);
 })();
-// Phase 2 configuration marker
-// Phase 2 direction-shifting hazard pattern and speed ramp
