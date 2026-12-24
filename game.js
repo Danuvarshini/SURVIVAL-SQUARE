@@ -1,4 +1,4 @@
-﻿(() => {
+(() => {
   const canvas = document.getElementById("game-canvas");
   const ctx = canvas.getContext("2d");
 
@@ -80,8 +80,8 @@
   }
 
   function updateHud() {
-    phaseValueEl.textContent = PHASE ;
-    timerValueEl.textContent = ${Math.max(0, timeRemaining).toFixed(1)}s;
+    phaseValueEl.textContent = `PHASE ${currentPhase}`;
+    timerValueEl.textContent = `${Math.max(0, timeRemaining).toFixed(1)}s`;
     scoreValueEl.textContent = String(score);
 
     statusValueEl.classList.remove("status-playing", "status-gameover", "status-completed");
@@ -106,7 +106,7 @@
     if (type === "gameover") {
       overlayTitleEl.textContent = "GAME OVER";
       overlayTitleEl.classList.add("gameover");
-      overlayMessageEl.textContent = You touched a red obstacle in Phase .;
+      overlayMessageEl.textContent = `You touched a red obstacle in Phase ${currentPhase}.`;
       restartBtn.textContent = "RESTART";
     } else if (type === "phase1_completed") {
       overlayTitleEl.textContent = "LEVEL COMPLETED";
