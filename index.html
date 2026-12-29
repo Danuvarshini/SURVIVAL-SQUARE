@@ -16,6 +16,10 @@
 
       <div class="stats" aria-live="polite">
         <div class="stat">
+          <span class="label">LEVEL</span>
+          <span class="value" id="levelValue">1</span>
+        </div>
+        <div class="stat">
           <span class="label">SCORE</span>
           <span class="value" id="scoreValue">0</span>
         </div>
@@ -49,6 +53,10 @@
           <p class="subtitle">
             Stay inside the square. Dodge incoming hazards and survive as long as you can.
           </p>
+          <div class="level-picker" role="group" aria-label="Select level">
+            <button class="level-btn active" data-level="1" type="button">LVL 1 &bull; CYBER</button>
+            <button class="level-btn" data-level="2" type="button">LVL 2 &bull; FORGE</button>
+          </div>
           <button class="btn primary" id="startBtn" type="button">PLAY</button>
           <div class="controls-grid">
             <span><kbd>WASD</kbd> / <kbd>↑↓←→</kbd> Move</span>

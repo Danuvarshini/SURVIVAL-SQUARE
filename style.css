@@ -188,10 +188,50 @@ canvas {
 }
 
 .subtitle {
-  margin: 0 0 20px;
+  margin: 0 0 18px;
   font-size: 0.9rem;
   line-height: 1.5;
   color: var(--muted);
+}
+
+.level-picker {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.level-btn {
+  appearance: none;
+  cursor: pointer;
+  padding: 8px 10px;
+  border-radius: 9px;
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  color: var(--muted);
+  background: rgba(7, 11, 20, 0.7);
+  border: 1px solid rgba(148, 163, 184, 0.25);
+  transition: border-color 0.15s ease, color 0.15s ease, background 0.15s ease;
+}
+
+.level-btn:hover {
+  color: var(--text);
+  border-color: rgba(34, 211, 238, 0.5);
+}
+
+.level-btn.active {
+  color: var(--cyan);
+  background: rgba(34, 211, 238, 0.12);
+  border-color: rgba(34, 211, 238, 0.75);
+  box-shadow: 0 0 12px rgba(34, 211, 238, 0.18);
+}
+
+.level-btn[data-level="2"].active {
+  color: var(--amber);
+  background: rgba(251, 191, 36, 0.12);
+  border-color: rgba(251, 191, 36, 0.75);
+  box-shadow: 0 0 12px rgba(251, 191, 36, 0.18);
 }
 
 .actions {
