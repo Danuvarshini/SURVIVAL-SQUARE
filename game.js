@@ -95,6 +95,8 @@
     spawnTimer: 0,
     shakeTime: 0,
     shakeMagnitude: 0,
+    flashAlpha: 0,
+    flashColor: "#ff2e63",
     player: createPlayer(),
     enemies: [],
     hazards: [],
@@ -435,7 +437,9 @@
 
   function triggerGameOver(impactColor) {
     state.player.hp = 0;
-    spawnParticles(state.player.x, state.player.y, impactColor, 20);
+    state.flashAlpha = 0.35;
+    state.flashColor = impactColor;
+    spawnParticles(state.player.x, state.player.y, impactColor, 24);
     triggerShake(12, 0.32);
 
     if (state.score > state.best) {
@@ -896,9 +900,11 @@
         ctx.lineWidth = 2;
         ctx.strokeRect(-half + 1, -half + 1, p.size - 2, p.size - 2);
 
-        // Inner bright spirit core
-        ctx.fillStyle = "#cffafe";
-        ctx.fillRect(-5, -5, 10, 10);
+        // Inner pulsing spirit core
+        const pulse = 1 + Math.sin(performance.now() * 0.008) * 0.16;
+        const coreSize = 10 * pulse;
+        ctx.fillStyle = "#ecfeff";
+        ctx.fillRect(-coreSize / 2, -coreSize / 2, coreSize, coreSize);
         ctx.restore();
       }
 
@@ -1009,6 +1015,15 @@
         drawParticles();
         drawEnemies();
         drawPlayer();
+
+        // Subtle impact flash overlay
+        if (state.flashAlpha > 0.01) {
+          ctx.fillStyle = state.flashColor;
+          ctx.globalAlpha = state.flashAlpha;
+          ctx.fillRect(0, 0, ARENA_SIZE, ARENA_SIZE);
+          ctx.globalAlpha = 1;
+          state.flashAlpha *= 0.86;
+        }
 
         ctx.restore();
       }
