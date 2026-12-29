@@ -1,7 +1,10 @@
 (() => {
   "use strict";
 
-  const LEVEL_DURATION = 30;
+  const LEVEL_TARGETS = {
+    1: 30,
+    2: 45,
+  };
   const ARENA_SIZE = 600;
   const ARENA_MARGIN = 26;
   const FLOOR_SIZE = ARENA_SIZE - ARENA_MARGIN * 2;
@@ -333,12 +336,9 @@
     ui.best.textContent = Math.floor(state.best);
 
     const isLvl2 = state.level === 2;
-    const phaseElapsed =
-      state.selectedLevel === 1 && isLvl2
-        ? Math.max(0, state.elapsed - LEVEL_DURATION)
-        : state.elapsed;
-    const remaining = Math.max(0, LEVEL_DURATION - phaseElapsed);
-    const pct = Math.min(100, Math.max(0, (phaseElapsed / LEVEL_DURATION) * 100));
+    const target = LEVEL_TARGETS[state.level] || 30;
+    const remaining = Math.max(0, target - state.elapsed);
+    const pct = Math.min(100, Math.max(0, (state.elapsed / target) * 100));
 
     ui.time.textContent = `${remaining.toFixed(1)}s`;
     ui.time.classList.toggle("level-2", isLvl2);
@@ -459,9 +459,10 @@
     state.elapsed += dt;
     state.score += dt * 10;
 
-    // Completing Level 1 (30s) unlocks Level 2 and shows the Victory screen
-    if (state.level === 1 && state.elapsed >= LEVEL_DURATION) {
-      if (!state.level2Unlocked) {
+    // Completing the current level's survival target shows the Victory screen
+    const targetDuration = LEVEL_TARGETS[state.level] || 30;
+    if (state.elapsed >= targetDuration) {
+      if (state.level === 1 && !state.level2Unlocked) {
         state.level2Unlocked = true;
         localStorage.setItem(UNLOCK_KEY, "1");
         syncLevelLockUi();
@@ -470,9 +471,26 @@
         state.best = Math.floor(state.score);
         localStorage.setItem(STORAGE_KEY, String(state.best));
       }
-      spawnParticles(state.player.x, state.player.y, "#34d399", 26);
+      spawnParticles(state.player.x, state.player.y, "#34d399", 28);
+      const eyebrow = ui.victoryPanel.querySelector(".eyebrow");
+      const subtitle = ui.victoryPanel.querySelector(".subtitle");
+      if (state.level === 2) {
+        if (eyebrow) eyebrow.textContent = "LEVEL 2 COMPLETE";
+        if (subtitle) {
+          subtitle.textContent =
+            "You conquered Survival Square and survived all 45 seconds!";
+        }
+        ui.nextLevelBtn.textContent = "PLAY AGAIN";
+      } else {
+        if (eyebrow) eyebrow.textContent = "LEVEL 1 COMPLETE";
+        if (subtitle) {
+          subtitle.textContent =
+            "You survived 30 seconds. Level 2 is now unlocked!";
+        }
+        ui.nextLevelBtn.textContent = "PLAY LEVEL 2";
+      }
       ui.victoryScore.textContent = Math.floor(state.score);
-      ui.victoryTime.textContent = `${LEVEL_DURATION.toFixed(1)}s`;
+      ui.victoryTime.textContent = `${targetDuration.toFixed(1)}s`;
       ui.victoryBest.textContent = Math.floor(state.best);
       syncHud();
       setMode("victory");
