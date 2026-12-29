@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+  <title>Survival Square</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <main class="app">
+    <header class="hud">
+      <div class="brand">
+        <span class="brand-icon" aria-hidden="true"></span>
+        <h1>SURVIVAL SQUARE</h1>
+      </div>
+
+      <div class="stats" aria-live="polite">
+        <div class="stat">
+          <span class="label">SCORE</span>
+          <span class="value" id="scoreValue">0</span>
+        </div>
+        <div class="stat">
+          <span class="label">BEST</span>
+          <span class="value" id="bestValue">0</span>
+        </div>
+        <div class="stat">
+          <span class="label">TIME</span>
+          <span class="value" id="timeValue">0.0s</span>
+        </div>
+        <div class="stat">
+          <span class="label">HP</span>
+          <span class="value hearts" id="hpValue">♥♥♥</span>
+        </div>
+      </div>
+    </header>
+
+    <section class="arena-shell">
+      <canvas
+        id="gameCanvas"
+        width="600"
+        height="600"
+        aria-label="Survival Square game arena"
+      ></canvas>
+
+      <div class="overlay" id="overlay">
+        <div class="panel" id="menuPanel">
+          <div class="eyebrow">ARCADE ARENA</div>
+          <h2>SURVIVAL SQUARE</h2>
+          <p class="subtitle">
+            Stay inside the square. Dodge incoming hazards and survive as long as you can.
+          </p>
+          <button class="btn primary" id="startBtn" type="button">PLAY</button>
+          <div class="controls-grid">
+            <span><kbd>WASD</kbd> / <kbd>↑↓←→</kbd> Move</span>
+            <span><kbd>P</kbd> / <kbd>Esc</kbd> Pause</span>
+            <span><kbd>R</kbd> Restart</span>
+          </div>
+        </div>
+
+        <div class="panel hidden" id="pausePanel">
+          <div class="eyebrow">PAUSED</div>
+          <h2>GAME PAUSED</h2>
+          <div class="actions">
+            <button class="btn primary" id="resumeBtn" type="button">RESUME</button>
+            <button class="btn secondary" id="pauseRestartBtn" type="button">RESTART</button>
+          </div>
+        </div>
+
+        <div class="panel hidden" id="gameOverPanel">
+          <div class="eyebrow danger">ELIMINATED</div>
+          <h2>GAME OVER</h2>
+          <div class="summary">
+            <div>
+              <span class="label">SCORE</span>
+              <strong id="finalScore">0</strong>
+            </div>
+            <div>
+              <span class="label">TIME</span>
+              <strong id="finalTime">0.0s</strong>
+            </div>
+            <div>
+              <span class="label">BEST</span>
+              <strong id="finalBest">0</strong>
+            </div>
+          </div>
+          <button class="btn primary" id="restartBtn" type="button">PLAY AGAIN</button>
+        </div>
+      </div>
+    </section>
+
+    <footer class="footer-bar">
+      <span class="hint">Desktop: <kbd>WASD</kbd> / Arrow Keys &bull; Touch: Drag inside arena</span>
+      <span class="status-pill" id="statusPill">READY</span>
+    </footer>
+  </main>
+
+  <script src="game.js"></script>
+</body>
+</html>
