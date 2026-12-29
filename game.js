@@ -192,7 +192,7 @@
           size: 26,
           color: "#ff6b35",
         },
-        // Diagonal bouncing orb
+        // Diagonal bouncing orb (bottom-left -> top-right)
         {
           type: "bounce",
           x: 150,
@@ -201,6 +201,29 @@
           vy: -155,
           size: 24,
           color: "#facc15",
+        },
+        // Second diagonal bouncing orb (top-right -> bottom-left)
+        {
+          type: "bounce",
+          x: ARENA_SIZE - 150,
+          y: 150,
+          vx: -145,
+          vy: 145,
+          size: 22,
+          color: "#f97316",
+        },
+        // Outer vertical patrol lane
+        {
+          type: "patrol",
+          axis: "y",
+          x: ARENA_SIZE - 120,
+          y: max - 40,
+          vx: 0,
+          vy: -175,
+          min,
+          max,
+          size: 22,
+          color: "#ff9f1c",
         },
         // Orbiting hazard circling the arena center
         {
