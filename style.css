@@ -285,6 +285,26 @@ canvas {
   box-shadow: 0 0 12px rgba(251, 191, 36, 0.18);
 }
 
+.level-btn.locked,
+.level-btn:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+  color: var(--muted);
+  border-style: dashed;
+  border-color: rgba(148, 163, 184, 0.3);
+}
+
+.unlock-note {
+  margin: -8px 0 14px;
+  font-size: 0.72rem;
+  color: var(--muted);
+}
+
+.unlock-note.unlocked {
+  color: var(--amber);
+  font-weight: 700;
+}
+
 .actions {
   display: flex;
   justify-content: center;

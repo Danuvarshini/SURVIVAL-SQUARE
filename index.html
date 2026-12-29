@@ -64,9 +64,14 @@
             Stay inside the square. Dodge incoming hazards and survive as long as you can.
           </p>
           <div class="level-picker" role="group" aria-label="Select level">
-            <button class="level-btn active" data-level="1" type="button">LVL 1 &bull; CYBER</button>
-            <button class="level-btn" data-level="2" type="button">LVL 2 &bull; FORGE</button>
+            <button class="level-btn active" data-level="1" id="level1Btn" type="button">
+              LEVEL 1 &bull; CYBER
+            </button>
+            <button class="level-btn locked" data-level="2" id="level2Btn" type="button" disabled>
+              &#128274; LEVEL 2 &bull; FORGE
+            </button>
           </div>
+          <p class="unlock-note" id="unlockNote">Complete Level 1 (30s) to unlock Level 2.</p>
           <button class="btn primary" id="startBtn" type="button">PLAY</button>
           <div class="controls-grid">
             <span><kbd>WASD</kbd> / <kbd>↑↓←→</kbd> Move</span>

@@ -7,6 +7,7 @@
   const FLOOR_SIZE = ARENA_SIZE - ARENA_MARGIN * 2;
   const GRID_STEP = 44;
   const STORAGE_KEY = "survival_square_best_v1";
+  const UNLOCK_KEY = "survival_square_lvl2_unlocked_v1";
 
   const LEVELS = {
     1: {
@@ -61,6 +62,8 @@
     resumeBtn: document.getElementById("resumeBtn"),
     pauseRestartBtn: document.getElementById("pauseRestartBtn"),
     restartBtn: document.getElementById("restartBtn"),
+    level2Btn: document.getElementById("level2Btn"),
+    unlockNote: document.getElementById("unlockNote"),
     levelBtns: document.querySelectorAll(".level-btn"),
   };
 
@@ -75,6 +78,7 @@
     mode: "menu", // "menu" | "playing" | "paused" | "gameover"
     selectedLevel: 1,
     level: 1,
+    level2Unlocked: localStorage.getItem(UNLOCK_KEY) === "1",
     score: 0,
     best: Number(localStorage.getItem(STORAGE_KEY) || 0),
     elapsed: 0,
@@ -232,7 +236,34 @@
     ];
   }
 
+  function syncLevelLockUi() {
+    if (!ui.level2Btn || !ui.unlockNote) return;
+    if (state.level2Unlocked) {
+      ui.level2Btn.disabled = false;
+      ui.level2Btn.classList.remove("locked");
+      ui.level2Btn.innerHTML = "LEVEL 2 &bull; FORGE";
+      ui.unlockNote.textContent = "Level 2 unlocked! Choose your arena.";
+      ui.unlockNote.classList.add("unlocked");
+    } else {
+      ui.level2Btn.disabled = true;
+      ui.level2Btn.classList.add("locked");
+      ui.level2Btn.classList.remove("active");
+      ui.level2Btn.innerHTML = "&#128274; LEVEL 2 &bull; FORGE";
+      ui.unlockNote.textContent = "Complete Level 1 (30s) to unlock Level 2.";
+      ui.unlockNote.classList.remove("unlocked");
+      if (state.selectedLevel === 2) {
+        state.selectedLevel = 1;
+        ui.levelBtns.forEach((b) =>
+          b.classList.toggle("active", Number(b.dataset.level) === 1)
+        );
+      }
+    }
+  }
+
   function resetGame() {
+    if (state.selectedLevel === 2 && !state.level2Unlocked) {
+      state.selectedLevel = 1;
+    }
     state.level = state.selectedLevel;
     state.evolutionStage = 0;
     state.score = 0;
@@ -380,8 +411,13 @@
     state.elapsed += dt;
     state.score += dt * 10;
 
-    // Auto-advance from Level 1 to Level 2 after 30s
-    if (state.level === 1 && state.elapsed >= 30) {
+    // Completing Level 1 (30s) unlocks Level 2 and advances
+    if (state.level === 1 && state.elapsed >= LEVEL_DURATION) {
+      if (!state.level2Unlocked) {
+        state.level2Unlocked = true;
+        localStorage.setItem(UNLOCK_KEY, "1");
+        syncLevelLockUi();
+      }
       state.level = 2;
       state.hazards = createHazardsForLevel(2);
       spawnParticles(ARENA_SIZE / 2, ARENA_SIZE / 2, LEVELS[2].border, 22);
@@ -946,6 +982,7 @@
       ui.levelBtns.forEach((btn) => {
         btn.addEventListener("click", () => {
           const lvl = Number(btn.dataset.level) === 2 ? 2 : 1;
+          if (lvl === 2 && !state.level2Unlocked) return;
           state.selectedLevel = lvl;
           state.level = lvl;
           ui.levelBtns.forEach((b) => b.classList.toggle("active", b === btn));
@@ -1002,6 +1039,7 @@
 
       // Boot
       resizeCanvas();
+      syncLevelLockUi();
       syncHud();
       setMode("menu");
       requestAnimationFrame(loop);
