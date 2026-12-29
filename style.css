@@ -391,6 +391,10 @@ kbd {
   border-radius: 10px;
 }
 
+.summary.summary-4 {
+  grid-template-columns: repeat(4, 1fr);
+}
+
 .summary strong {
   display: block;
   margin-top: 4px;

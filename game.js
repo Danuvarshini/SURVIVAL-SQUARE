@@ -65,6 +65,7 @@
     nextLevelBtn: document.getElementById("nextLevelBtn"),
     replayLevel1Btn: document.getElementById("replayLevel1Btn"),
     finalScore: document.getElementById("finalScore"),
+    finalLevel: document.getElementById("finalLevel"),
     finalTime: document.getElementById("finalTime"),
     finalBest: document.getElementById("finalBest"),
     startBtn: document.getElementById("startBtn"),
@@ -442,6 +443,7 @@
       localStorage.setItem(STORAGE_KEY, String(state.best));
     }
     ui.finalScore.textContent = Math.floor(state.score);
+    if (ui.finalLevel) ui.finalLevel.textContent = String(state.level);
     ui.finalTime.textContent = `${state.elapsed.toFixed(1)}s`;
     ui.finalBest.textContent = Math.floor(state.best);
     syncHud();
