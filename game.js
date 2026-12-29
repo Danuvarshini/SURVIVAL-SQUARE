@@ -79,6 +79,7 @@
     shakeMagnitude: 0,
     player: createPlayer(),
     enemies: [],
+    hazards: [],
     particles: [],
   };
 
@@ -128,6 +129,105 @@
     }
   }
 
+  function createHazardsForLevel(level) {
+    const min = ARENA_MARGIN + 22;
+    const max = ARENA_SIZE - ARENA_MARGIN - 22;
+    const mid = ARENA_SIZE / 2;
+
+    if (level === 2) {
+      return [
+        // Two opposite horizontal sweepers
+        {
+          type: "patrol",
+          axis: "x",
+          x: min + 30,
+          y: 150,
+          vx: 185,
+          vy: 0,
+          min,
+          max,
+          size: 26,
+          color: "#ff2e63",
+        },
+        {
+          type: "patrol",
+          axis: "x",
+          x: max - 30,
+          y: ARENA_SIZE - 150,
+          vx: -185,
+          vy: 0,
+          min,
+          max,
+          size: 26,
+          color: "#ff2e63",
+        },
+        // Vertical center sweeper
+        {
+          type: "patrol",
+          axis: "y",
+          x: mid,
+          y: min + 40,
+          vx: 0,
+          vy: 165,
+          min,
+          max,
+          size: 26,
+          color: "#ff6b35",
+        },
+        // Diagonal bouncing hazard
+        {
+          type: "bounce",
+          x: 160,
+          y: 440,
+          vx: 135,
+          vy: -135,
+          size: 24,
+          color: "#facc15",
+        },
+      ];
+    }
+
+    // Level 1: simple, clearly readable horizontal + vertical patrol hazards
+    return [
+      {
+        type: "patrol",
+        axis: "x",
+        x: min + 20,
+        y: 165,
+        vx: 145,
+        vy: 0,
+        min,
+        max,
+        size: 26,
+        color: "#ff2e63",
+      },
+      {
+        type: "patrol",
+        axis: "x",
+        x: max - 20,
+        y: ARENA_SIZE - 165,
+        vx: -145,
+        vy: 0,
+        min,
+        max,
+        size: 26,
+        color: "#ff2e63",
+      },
+      {
+        type: "patrol",
+        axis: "y",
+        x: 170,
+        y: mid,
+        vx: 0,
+        vy: 135,
+        min,
+        max,
+        size: 24,
+        color: "#ff9f1c",
+      },
+    ];
+  }
+
   function resetGame() {
     state.level = state.selectedLevel;
     state.score = 0;
@@ -137,6 +237,7 @@
     state.shakeMagnitude = 0;
     state.player = createPlayer();
     state.enemies = [];
+    state.hazards = createHazardsForLevel(state.level);
     state.particles = [];
     syncHud();
     setMode("playing");
@@ -205,6 +306,47 @@
     }
   }
 
+  function rectsOverlap(ax, ay, aSize, bx, by, bSize, inset = 0) {
+    const aHalf = aSize / 2 - inset;
+    const bHalf = bSize / 2 - inset;
+    return (
+      Math.abs(ax - bx) < aHalf + bHalf &&
+      Math.abs(ay - by) < aHalf + bHalf
+    );
+  }
+
+  function rectCircleOverlap(rx, ry, rSize, cx, cy, radius, inset = 0) {
+    const half = rSize / 2 - inset;
+    const closestX = Math.max(rx - half, Math.min(cx, rx + half));
+    const closestY = Math.max(ry - half, Math.min(cy, ry + half));
+    const dx = cx - closestX;
+    const dy = cy - closestY;
+    return dx * dx + dy * dy < radius * radius;
+  }
+
+  function isPlayerTouchingHazard(p, h) {
+    if (h.type === "bounce") {
+      return rectCircleOverlap(p.x, p.y, p.size, h.x, h.y, h.size / 2, 1);
+    }
+    return rectsOverlap(p.x, p.y, p.size, h.x, h.y, h.size, 1);
+  }
+
+  function triggerGameOver(impactColor) {
+    state.player.hp = 0;
+    spawnParticles(state.player.x, state.player.y, impactColor, 20);
+    triggerShake(12, 0.32);
+
+    if (state.score > state.best) {
+      state.best = Math.floor(state.score);
+      localStorage.setItem(STORAGE_KEY, String(state.best));
+    }
+    ui.finalScore.textContent = Math.floor(state.score);
+    ui.finalTime.textContent = `${state.elapsed.toFixed(1)}s`;
+    ui.finalBest.textContent = Math.floor(state.best);
+    syncHud();
+    setMode("gameover");
+  }
+
   function triggerShake(magnitude, duration) {
     state.shakeMagnitude = Math.max(state.shakeMagnitude, magnitude);
     state.shakeTime = Math.max(state.shakeTime, duration);
@@ -219,6 +361,7 @@
     // Auto-advance from Level 1 to Level 2 after 30s
     if (state.level === 1 && state.elapsed >= 30) {
       state.level = 2;
+      state.hazards = createHazardsForLevel(2);
       spawnParticles(ARENA_SIZE / 2, ARENA_SIZE / 2, LEVELS[2].border, 22);
       triggerShake(6, 0.2);
     }
@@ -314,395 +457,491 @@
       e.x += (vx / dist) * e.speed * dt;
       e.y += (vy / dist) * e.speed * dt;
 
-      const hitDist = (p.size + e.size) * 0.42;
-      if (dist < hitDist) {
-        state.enemies.splice(i, 1);
-        spawnParticles(e.x, e.y, e.color, 14);
+        if (rectsOverlap(p.x, p.y, p.size, e.x, e.y, e.size, 1.5)) {
+          state.enemies.splice(i, 1);
+          spawnParticles(e.x, e.y, e.color, 14);
 
-        if (p.invuln <= 0) {
-          p.hp -= 1;
-          p.invuln = 1.0;
-          triggerShake(9, 0.25);
+          if (p.invuln <= 0) {
+            p.hp -= 1;
+            p.invuln = 1.0;
+            triggerShake(9, 0.25);
 
-          if (p.hp <= 0) {
-            if (state.score > state.best) {
-              state.best = Math.floor(state.score);
-              localStorage.setItem(STORAGE_KEY, String(state.best));
+            if (p.hp <= 0) {
+              triggerGameOver(e.color);
+              return;
             }
-            ui.finalScore.textContent = Math.floor(state.score);
-            ui.finalTime.textContent = `${state.elapsed.toFixed(1)}s`;
-            ui.finalBest.textContent = Math.floor(state.best);
-            syncHud();
-            setMode("gameover");
-            return;
           }
         }
       }
-    }
 
-    // Particles
-    for (let i = state.particles.length - 1; i >= 0; i -= 1) {
-      const pt = state.particles[i];
-      pt.x += pt.vx * dt;
-      pt.y += pt.vy * dt;
-      pt.vx *= 0.94;
-      pt.vy *= 0.94;
-      pt.life -= dt;
-      if (pt.life <= 0) {
-        state.particles.splice(i, 1);
-      }
-    }
+      // Predictable moving arena hazards
+      const wallPadHazard = ARENA_MARGIN + 3;
+      for (const h of state.hazards) {
+        h.x += h.vx * dt;
+        h.y += h.vy * dt;
 
-    // Camera shake decay
-    if (state.shakeTime > 0) {
-      state.shakeTime -= dt;
-      if (state.shakeTime <= 0) {
-        state.shakeMagnitude = 0;
-      }
-    }
+        if (h.type === "patrol") {
+          if (h.axis === "x") {
+            if (h.x <= h.min) {
+              h.x = h.min;
+              h.vx = Math.abs(h.vx);
+            } else if (h.x >= h.max) {
+              h.x = h.max;
+              h.vx = -Math.abs(h.vx);
+            }
+          } else {
+            if (h.y <= h.min) {
+              h.y = h.min;
+              h.vy = Math.abs(h.vy);
+            } else if (h.y >= h.max) {
+              h.y = h.max;
+              h.vy = -Math.abs(h.vy);
+            }
+          }
+        } else if (h.type === "bounce") {
+          const halfH = h.size / 2;
+          if (h.x - halfH <= wallPadHazard) {
+            h.x = wallPadHazard + halfH;
+            h.vx = Math.abs(h.vx);
+          } else if (h.x + halfH >= ARENA_SIZE - wallPadHazard) {
+            h.x = ARENA_SIZE - wallPadHazard - halfH;
+            h.vx = -Math.abs(h.vx);
+          }
+          if (h.y - halfH <= wallPadHazard) {
+            h.y = wallPadHazard + halfH;
+            h.vy = Math.abs(h.vy);
+          } else if (h.y + halfH >= ARENA_SIZE - wallPadHazard) {
+            h.y = ARENA_SIZE - wallPadHazard - halfH;
+            h.vy = -Math.abs(h.vy);
+          }
+        }
 
-    syncHud();
-  }
+          if (isPlayerTouchingHazard(p, h)) {
+            triggerGameOver(h.color);
+            return;
+          }
+        }
 
-  function drawArena() {
-    const lvl = LEVELS[state.level] || LEVELS[1];
-    const m = ARENA_MARGIN;
-    const inner = FLOOR_SIZE;
+        // Particles
+        for (let i = state.particles.length - 1; i >= 0; i -= 1) {
+          const pt = state.particles[i];
+          pt.x += pt.vx * dt;
+          pt.y += pt.vy * dt;
+          pt.vx *= 0.94;
+          pt.vy *= 0.94;
+          pt.life -= dt;
+          if (pt.life <= 0) {
+            state.particles.splice(i, 1);
+          }
+        }
 
-    // 1. Dark arcade outer frame
-    ctx.fillStyle = lvl.outerBg;
-    ctx.fillRect(0, 0, ARENA_SIZE, ARENA_SIZE);
+        // Camera shake decay
+        if (state.shakeTime > 0) {
+          state.shakeTime -= dt;
+          if (state.shakeTime <= 0) {
+            state.shakeMagnitude = 0;
+          }
+        }
 
-    // Subtle outer border stripes for arcade cabinet feel
-    ctx.strokeStyle = "rgba(255, 255, 255, 0.03)";
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    for (let i = 0; i < ARENA_SIZE; i += 16) {
-      ctx.moveTo(i, 0);
-      ctx.lineTo(i, m);
-      ctx.moveTo(i, ARENA_SIZE - m);
-      ctx.lineTo(i, ARENA_SIZE);
-    }
-    ctx.stroke();
-
-    // 2. Arena floor (subtle tiled checkerboard)
-    ctx.save();
-    ctx.beginPath();
-    ctx.rect(m, m, inner, inner);
-    ctx.clip();
-
-    const cols = Math.ceil(inner / GRID_STEP);
-    for (let r = 0; r < cols; r += 1) {
-      for (let c = 0; c < cols; c += 1) {
-        ctx.fillStyle = (r + c) % 2 === 0 ? lvl.floorA : lvl.floorB;
-        ctx.fillRect(m + c * GRID_STEP, m + r * GRID_STEP, GRID_STEP, GRID_STEP);
-      }
-    }
-
-    // Floor grid lines
-    ctx.strokeStyle = lvl.grid;
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    for (let x = m + GRID_STEP; x < ARENA_SIZE - m; x += GRID_STEP) {
-      ctx.moveTo(x, m);
-      ctx.lineTo(x, ARENA_SIZE - m);
-    }
-    for (let y = m + GRID_STEP; y < ARENA_SIZE - m; y += GRID_STEP) {
-      ctx.moveTo(m, y);
-      ctx.lineTo(ARENA_SIZE - m, y);
-    }
-    ctx.stroke();
-
-    // Decorative center reticle & arena crosshairs
-    const cx = ARENA_SIZE / 2;
-    const cy = ARENA_SIZE / 2;
-    ctx.strokeStyle = lvl.grid;
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.arc(cx, cy, 86, 0, Math.PI * 2);
-    ctx.stroke();
-
-    ctx.beginPath();
-    ctx.arc(cx, cy, 28, 0, Math.PI * 2);
-    ctx.stroke();
-
-    ctx.setLineDash([6, 8]);
-    ctx.beginPath();
-    ctx.moveTo(m + 24, cy);
-    ctx.lineTo(ARENA_SIZE - m - 24, cy);
-    ctx.moveTo(cx, m + 24);
-    ctx.lineTo(cx, ARENA_SIZE - m - 24);
-    ctx.stroke();
-    ctx.setLineDash([]);
-
-    // Level badge watermark on floor
-    ctx.fillStyle = "rgba(255, 255, 255, 0.04)";
-    ctx.font = "800 54px 'Inter', 'Segoe UI', system-ui, sans-serif";
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
-    ctx.fillText(`LVL 0${state.level}`, cx, cy - 125);
-
-    // Subtle floor vignette
-    const grad = ctx.createRadialGradient(cx, cy, inner * 0.25, cx, cy, inner * 0.72);
-    grad.addColorStop(0, "rgba(0, 0, 0, 0)");
-    grad.addColorStop(1, "rgba(0, 0, 0, 0.38)");
-    ctx.fillStyle = grad;
-    ctx.fillRect(m, m, inner, inner);
-
-    ctx.restore();
-
-    // 3. Clearly visible glowing boundary walls
-    ctx.save();
-    ctx.shadowColor = lvl.borderGlow;
-    ctx.shadowBlur = 16;
-    ctx.strokeStyle = lvl.border;
-    ctx.lineWidth = 3;
-    ctx.strokeRect(m, m, inner, inner);
-    ctx.restore();
-
-    // Inner caution frame
-    ctx.strokeStyle = "rgba(255, 255, 255, 0.09)";
-    ctx.lineWidth = 1;
-    ctx.strokeRect(m + 6, m + 6, inner - 12, inner - 12);
-
-    // 4. Decorative corner pylons / beacons
-    const corners = [
-      [m, m],
-      [ARENA_SIZE - m, m],
-      [ARENA_SIZE - m, ARENA_SIZE - m],
-      [m, ARENA_SIZE - m],
-    ];
-    for (const [px, py] of corners) {
-      ctx.fillStyle = lvl.outerBg;
-      ctx.fillRect(px - 8, py - 8, 16, 16);
-      ctx.strokeStyle = lvl.corner;
-      ctx.lineWidth = 2;
-      ctx.strokeRect(px - 8, py - 8, 16, 16);
-      ctx.fillStyle = lvl.border;
-      ctx.fillRect(px - 3, py - 3, 6, 6);
-    }
-
-    // Perimeter midpoint markers
-    const mid = ARENA_SIZE / 2;
-    ctx.fillStyle = lvl.accent;
-    ctx.fillRect(mid - 16, m - 2, 32, 4);
-    ctx.fillRect(mid - 16, ARENA_SIZE - m - 2, 32, 4);
-    ctx.fillRect(m - 2, mid - 16, 4, 32);
-    ctx.fillRect(ARENA_SIZE - m - 2, mid - 16, 4, 32);
-  }
-
-  function drawPlayer() {
-    const p = state.player;
-    const blinking = p.invuln > 0 && Math.floor(p.invuln * 14) % 2 === 0;
-    if (blinking) return;
-
-    const half = p.size / 2;
-
-    // Motion afterimage trail
-    for (const t of p.trail) {
-      ctx.save();
-      ctx.globalAlpha = t.alpha * 0.65;
-      ctx.fillStyle = "#22d3ee";
-      ctx.fillRect(t.x - half * 0.8, t.y - half * 0.8, p.size * 0.8, p.size * 0.8);
-      ctx.restore();
-    }
-
-    ctx.save();
-    ctx.translate(p.x, p.y);
-    // Bright arcade glow
-    ctx.shadowColor = "rgba(34, 211, 238, 0.85)";
-    ctx.shadowBlur = 18;
-    ctx.fillStyle = "#00f0ff";
-    ctx.fillRect(-half, -half, p.size, p.size);
-
-    // Crisp outer border
-    ctx.shadowBlur = 0;
-    ctx.strokeStyle = "#ecfeff";
-    ctx.lineWidth = 2;
-    ctx.strokeRect(-half + 1, -half + 1, p.size - 2, p.size - 2);
-
-    // Inner bright spirit core
-    ctx.fillStyle = "#cffafe";
-    ctx.fillRect(-5, -5, 10, 10);
-    ctx.restore();
-  }
-
-  function drawEnemies() {
-    for (const e of state.enemies) {
-      const half = e.size / 2;
-      ctx.save();
-      ctx.translate(e.x, e.y);
-      ctx.fillStyle = e.color;
-      ctx.shadowColor = e.color;
-      ctx.shadowBlur = 10;
-
-      if (e.type === "diamond") {
-        ctx.rotate(Math.PI / 4);
+        syncHud();
       }
 
-      ctx.fillRect(-half, -half, e.size, e.size);
-      ctx.restore();
-    }
-  }
+      function drawArena() {
+        const lvl = LEVELS[state.level] || LEVELS[1];
+        const m = ARENA_MARGIN;
+        const inner = FLOOR_SIZE;
 
-  function drawParticles() {
-    for (const pt of state.particles) {
-      const alpha = Math.max(0, pt.life / pt.maxLife);
-      ctx.globalAlpha = alpha;
-      ctx.fillStyle = pt.color;
-      ctx.fillRect(pt.x - pt.size / 2, pt.y - pt.size / 2, pt.size, pt.size);
-    }
-    ctx.globalAlpha = 1;
-  }
+        // 1. Dark arcade outer frame
+        ctx.fillStyle = lvl.outerBg;
+        ctx.fillRect(0, 0, ARENA_SIZE, ARENA_SIZE);
 
-  function render() {
-    ctx.save();
-    if (state.shakeTime > 0 && state.shakeMagnitude > 0) {
-      const ox = (Math.random() * 2 - 1) * state.shakeMagnitude;
-      const oy = (Math.random() * 2 - 1) * state.shakeMagnitude;
-      ctx.translate(ox, oy);
-    }
+        // Subtle outer border stripes for arcade cabinet feel
+        ctx.strokeStyle = "rgba(255, 255, 255, 0.03)";
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        for (let i = 0; i < ARENA_SIZE; i += 16) {
+          ctx.moveTo(i, 0);
+          ctx.lineTo(i, m);
+          ctx.moveTo(i, ARENA_SIZE - m);
+          ctx.lineTo(i, ARENA_SIZE);
+        }
+        ctx.stroke();
 
-    drawArena();
-    drawParticles();
-    drawEnemies();
-    drawPlayer();
+        // 2. Arena floor (subtle tiled checkerboard)
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(m, m, inner, inner);
+        ctx.clip();
 
-    ctx.restore();
-  }
+        const cols = Math.ceil(inner / GRID_STEP);
+        for (let r = 0; r < cols; r += 1) {
+          for (let c = 0; c < cols; c += 1) {
+            ctx.fillStyle = (r + c) % 2 === 0 ? lvl.floorA : lvl.floorB;
+            ctx.fillRect(m + c * GRID_STEP, m + r * GRID_STEP, GRID_STEP, GRID_STEP);
+          }
+        }
 
-  // Input listeners
-  window.addEventListener("keydown", (event) => {
-    const { code } = event;
-    if (
-      code === "ArrowUp" ||
-      code === "ArrowDown" ||
-      code === "ArrowLeft" ||
-      code === "ArrowRight" ||
-      code === "Space"
-    ) {
-      event.preventDefault();
-    }
+        // Floor grid lines
+        ctx.strokeStyle = lvl.grid;
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        for (let x = m + GRID_STEP; x < ARENA_SIZE - m; x += GRID_STEP) {
+          ctx.moveTo(x, m);
+          ctx.lineTo(x, ARENA_SIZE - m);
+        }
+        for (let y = m + GRID_STEP; y < ARENA_SIZE - m; y += GRID_STEP) {
+          ctx.moveTo(m, y);
+          ctx.lineTo(ARENA_SIZE - m, y);
+        }
+        ctx.stroke();
 
-    keys.add(code);
+        // Decorative center reticle & arena crosshairs
+        const cx = ARENA_SIZE / 2;
+        const cy = ARENA_SIZE / 2;
+        ctx.strokeStyle = lvl.grid;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(cx, cy, 86, 0, Math.PI * 2);
+        ctx.stroke();
 
-    if (code === "KeyP" || code === "Escape") {
-      if (state.mode === "playing") setMode("paused");
-      else if (state.mode === "paused") setMode("playing");
-    } else if (code === "KeyR") {
-      if (state.mode === "playing" || state.mode === "paused" || state.mode === "gameover") {
+        ctx.beginPath();
+        ctx.arc(cx, cy, 28, 0, Math.PI * 2);
+        ctx.stroke();
+
+        ctx.setLineDash([6, 8]);
+        ctx.beginPath();
+        ctx.moveTo(m + 24, cy);
+        ctx.lineTo(ARENA_SIZE - m - 24, cy);
+        ctx.moveTo(cx, m + 24);
+        ctx.lineTo(cx, ARENA_SIZE - m - 24);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        // Level badge watermark on floor
+        ctx.fillStyle = "rgba(255, 255, 255, 0.04)";
+        ctx.font = "800 54px 'Inter', 'Segoe UI', system-ui, sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(`LVL 0${state.level}`, cx, cy - 125);
+
+        // Subtle floor vignette
+        const grad = ctx.createRadialGradient(cx, cy, inner * 0.25, cx, cy, inner * 0.72);
+        grad.addColorStop(0, "rgba(0, 0, 0, 0)");
+        grad.addColorStop(1, "rgba(0, 0, 0, 0.38)");
+        ctx.fillStyle = grad;
+        ctx.fillRect(m, m, inner, inner);
+
+        ctx.restore();
+
+        // 3. Clearly visible glowing boundary walls
+        ctx.save();
+        ctx.shadowColor = lvl.borderGlow;
+        ctx.shadowBlur = 16;
+        ctx.strokeStyle = lvl.border;
+        ctx.lineWidth = 3;
+        ctx.strokeRect(m, m, inner, inner);
+        ctx.restore();
+
+        // Inner caution frame
+        ctx.strokeStyle = "rgba(255, 255, 255, 0.09)";
+        ctx.lineWidth = 1;
+        ctx.strokeRect(m + 6, m + 6, inner - 12, inner - 12);
+
+        // 4. Decorative corner pylons / beacons
+        const corners = [
+          [m, m],
+          [ARENA_SIZE - m, m],
+          [ARENA_SIZE - m, ARENA_SIZE - m],
+          [m, ARENA_SIZE - m],
+        ];
+        for (const [px, py] of corners) {
+          ctx.fillStyle = lvl.outerBg;
+          ctx.fillRect(px - 8, py - 8, 16, 16);
+          ctx.strokeStyle = lvl.corner;
+          ctx.lineWidth = 2;
+          ctx.strokeRect(px - 8, py - 8, 16, 16);
+          ctx.fillStyle = lvl.border;
+          ctx.fillRect(px - 3, py - 3, 6, 6);
+        }
+
+        // Perimeter midpoint markers
+        const mid = ARENA_SIZE / 2;
+        ctx.fillStyle = lvl.accent;
+        ctx.fillRect(mid - 16, m - 2, 32, 4);
+        ctx.fillRect(mid - 16, ARENA_SIZE - m - 2, 32, 4);
+        ctx.fillRect(m - 2, mid - 16, 4, 32);
+        ctx.fillRect(ARENA_SIZE - m - 2, mid - 16, 4, 32);
+      }
+
+      function drawPlayer() {
+        const p = state.player;
+        const blinking = p.invuln > 0 && Math.floor(p.invuln * 14) % 2 === 0;
+        if (blinking) return;
+
+        const half = p.size / 2;
+
+        // Motion afterimage trail
+        for (const t of p.trail) {
+          ctx.save();
+          ctx.globalAlpha = t.alpha * 0.65;
+          ctx.fillStyle = "#22d3ee";
+          ctx.fillRect(t.x - half * 0.8, t.y - half * 0.8, p.size * 0.8, p.size * 0.8);
+          ctx.restore();
+        }
+
+        ctx.save();
+        ctx.translate(p.x, p.y);
+        // Bright arcade glow
+        ctx.shadowColor = "rgba(34, 211, 238, 0.85)";
+        ctx.shadowBlur = 18;
+        ctx.fillStyle = "#00f0ff";
+        ctx.fillRect(-half, -half, p.size, p.size);
+
+        // Crisp outer border
+        ctx.shadowBlur = 0;
+        ctx.strokeStyle = "#ecfeff";
+        ctx.lineWidth = 2;
+        ctx.strokeRect(-half + 1, -half + 1, p.size - 2, p.size - 2);
+
+        // Inner bright spirit core
+        ctx.fillStyle = "#cffafe";
+        ctx.fillRect(-5, -5, 10, 10);
+        ctx.restore();
+      }
+
+      function drawEnemies() {
+        for (const e of state.enemies) {
+          const half = e.size / 2;
+          ctx.save();
+          ctx.translate(e.x, e.y);
+          ctx.fillStyle = e.color;
+          ctx.shadowColor = e.color;
+          ctx.shadowBlur = 10;
+
+          if (e.type === "diamond") {
+            ctx.rotate(Math.PI / 4);
+          }
+
+          ctx.fillRect(-half, -half, e.size, e.size);
+          ctx.restore();
+        }
+      }
+
+      function drawParticles() {
+        for (const pt of state.particles) {
+          const alpha = Math.max(0, pt.life / pt.maxLife);
+          ctx.globalAlpha = alpha;
+          ctx.fillStyle = pt.color;
+          ctx.fillRect(pt.x - pt.size / 2, pt.y - pt.size / 2, pt.size, pt.size);
+        }
+        ctx.globalAlpha = 1;
+      }
+
+      function drawHazards() {
+        for (const h of state.hazards) {
+          // Draw subtle dashed guide track for patrol hazards
+          if (h.type === "patrol") {
+            ctx.save();
+            ctx.strokeStyle = "rgba(255, 46, 99, 0.24)";
+            ctx.lineWidth = 2;
+            ctx.setLineDash([6, 8]);
+            ctx.beginPath();
+            if (h.axis === "x") {
+              ctx.moveTo(h.min, h.y);
+              ctx.lineTo(h.max, h.y);
+            } else {
+              ctx.moveTo(h.x, h.min);
+              ctx.lineTo(h.x, h.max);
+            }
+            ctx.stroke();
+            ctx.setLineDash([]);
+            ctx.restore();
+          }
+
+          // Draw high-contrast hazard body
+          const half = h.size / 2;
+          ctx.save();
+          ctx.translate(h.x, h.y);
+          ctx.shadowColor = h.color;
+          ctx.shadowBlur = 14;
+          ctx.fillStyle = h.color;
+
+          if (h.type === "bounce") {
+            ctx.beginPath();
+            ctx.arc(0, 0, half, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.shadowBlur = 0;
+            ctx.strokeStyle = "#fff";
+            ctx.lineWidth = 2;
+            ctx.stroke();
+            ctx.fillStyle = "#fff7ed";
+            ctx.beginPath();
+            ctx.arc(0, 0, 4, 0, Math.PI * 2);
+            ctx.fill();
+          } else {
+            ctx.fillRect(-half, -half, h.size, h.size);
+            ctx.shadowBlur = 0;
+            ctx.strokeStyle = "#fff1f2";
+            ctx.lineWidth = 2;
+            ctx.strokeRect(-half + 1, -half + 1, h.size - 2, h.size - 2);
+            // Inner warning diamond
+            ctx.fillStyle = "#fff1f2";
+            ctx.rotate(Math.PI / 4);
+            ctx.fillRect(-4, -4, 8, 8);
+          }
+          ctx.restore();
+        }
+      }
+
+      function render() {
+        ctx.save();
+        if (state.shakeTime > 0 && state.shakeMagnitude > 0) {
+          const ox = (Math.random() * 2 - 1) * state.shakeMagnitude;
+          const oy = (Math.random() * 2 - 1) * state.shakeMagnitude;
+          ctx.translate(ox, oy);
+        }
+
+        drawArena();
+        drawHazards();
+        drawParticles();
+        drawEnemies();
+        drawPlayer();
+
+        ctx.restore();
+      }
+
+      // Input listeners
+      window.addEventListener("keydown", (event) => {
+        const { code } = event;
+        if (
+          code === "ArrowUp" ||
+          code === "ArrowDown" ||
+          code === "ArrowLeft" ||
+          code === "ArrowRight" ||
+          code === "Space"
+        ) {
+          event.preventDefault();
+        }
+
+        keys.add(code);
+
+        if (code === "KeyP" || code === "Escape") {
+          if (state.mode === "playing") setMode("paused");
+          else if (state.mode === "paused") setMode("playing");
+        } else if (code === "KeyR") {
+          if (state.mode === "playing" || state.mode === "paused" || state.mode === "gameover") {
+            resetGame();
+          }
+        } else if ((code === "Enter" || code === "Space") && state.mode === "menu") {
+          resetGame();
+        } else if ((code === "Enter" || code === "Space") && state.mode === "gameover") {
+          resetGame();
+        }
+      });
+
+      window.addEventListener("keyup", (event) => {
+        keys.delete(event.code);
+      });
+
+      window.addEventListener("blur", () => {
+        keys.clear();
+        pointer.active = false;
+      });
+
+      document.addEventListener("visibilitychange", () => {
+        if (document.hidden) {
+          keys.clear();
+          pointer.active = false;
+        } else {
+          lastTime = performance.now();
+          accumulator = 0;
+        }
+      });
+
+      function updatePointerFromEvent(event) {
+        const rect = canvas.getBoundingClientRect();
+        if (!rect.width || !rect.height) return;
+        const scaleX = ARENA_SIZE / rect.width;
+        const scaleY = ARENA_SIZE / rect.height;
+        pointer.x = Math.max(0, Math.min(ARENA_SIZE, (event.clientX - rect.left) * scaleX));
+        pointer.y = Math.max(0, Math.min(ARENA_SIZE, (event.clientY - rect.top) * scaleY));
+      }
+
+      canvas.addEventListener("pointerdown", (event) => {
+        if (state.mode !== "playing") return;
+        pointer.active = true;
+        updatePointerFromEvent(event);
+      });
+
+      canvas.addEventListener("pointermove", (event) => {
+        if (!pointer.active || state.mode !== "playing") return;
+        updatePointerFromEvent(event);
+      });
+
+      window.addEventListener("pointerup", () => {
+        pointer.active = false;
+      });
+
+      ui.levelBtns.forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const lvl = Number(btn.dataset.level) === 2 ? 2 : 1;
+          state.selectedLevel = lvl;
+          state.level = lvl;
+          ui.levelBtns.forEach((b) => b.classList.toggle("active", b === btn));
+          syncHud();
+        });
+      });
+
+      ui.startBtn.addEventListener("click", () => {
+        accumulator = 0;
+        lastTime = performance.now();
         resetGame();
+      });
+      ui.resumeBtn.addEventListener("click", () => {
+        accumulator = 0;
+        lastTime = performance.now();
+        setMode("playing");
+      });
+      ui.pauseRestartBtn.addEventListener("click", () => {
+        accumulator = 0;
+        lastTime = performance.now();
+        resetGame();
+      });
+      ui.restartBtn.addEventListener("click", () => {
+        accumulator = 0;
+        lastTime = performance.now();
+        resetGame();
+      });
+
+      window.addEventListener("resize", resizeCanvas);
+
+      // Fixed-timestep main loop for consistent physics across frame rates
+      const FIXED_DT = 1 / 60;
+      const MAX_FRAME_DT = 0.05;
+      let lastTime = performance.now();
+      let accumulator = 0;
+
+      function loop(now) {
+        const frameDt = Math.min(MAX_FRAME_DT, Math.max(0, (now - lastTime) / 1000));
+        lastTime = now;
+
+        if (state.mode === "playing") {
+          accumulator += frameDt;
+          while (accumulator >= FIXED_DT) {
+            update(FIXED_DT);
+            accumulator -= FIXED_DT;
+          }
+        } else {
+          accumulator = 0;
+        }
+
+        render();
+        requestAnimationFrame(loop);
       }
-    } else if ((code === "Enter" || code === "Space") && state.mode === "menu") {
-      resetGame();
-    } else if ((code === "Enter" || code === "Space") && state.mode === "gameover") {
-      resetGame();
-    }
-  });
 
-  window.addEventListener("keyup", (event) => {
-    keys.delete(event.code);
-  });
-
-  window.addEventListener("blur", () => {
-    keys.clear();
-    pointer.active = false;
-  });
-
-  document.addEventListener("visibilitychange", () => {
-    if (document.hidden) {
-      keys.clear();
-      pointer.active = false;
-    } else {
-      lastTime = performance.now();
-      accumulator = 0;
-    }
-  });
-
-  function updatePointerFromEvent(event) {
-    const rect = canvas.getBoundingClientRect();
-    if (!rect.width || !rect.height) return;
-    const scaleX = ARENA_SIZE / rect.width;
-    const scaleY = ARENA_SIZE / rect.height;
-    pointer.x = Math.max(0, Math.min(ARENA_SIZE, (event.clientX - rect.left) * scaleX));
-    pointer.y = Math.max(0, Math.min(ARENA_SIZE, (event.clientY - rect.top) * scaleY));
-  }
-
-  canvas.addEventListener("pointerdown", (event) => {
-    if (state.mode !== "playing") return;
-    pointer.active = true;
-    updatePointerFromEvent(event);
-  });
-
-  canvas.addEventListener("pointermove", (event) => {
-    if (!pointer.active || state.mode !== "playing") return;
-    updatePointerFromEvent(event);
-  });
-
-  window.addEventListener("pointerup", () => {
-    pointer.active = false;
-  });
-
-  ui.levelBtns.forEach((btn) => {
-    btn.addEventListener("click", () => {
-      const lvl = Number(btn.dataset.level) === 2 ? 2 : 1;
-      state.selectedLevel = lvl;
-      state.level = lvl;
-      ui.levelBtns.forEach((b) => b.classList.toggle("active", b === btn));
+      // Boot
+      resizeCanvas();
       syncHud();
-    });
-  });
-
-  ui.startBtn.addEventListener("click", () => {
-    accumulator = 0;
-    lastTime = performance.now();
-    resetGame();
-  });
-  ui.resumeBtn.addEventListener("click", () => {
-    accumulator = 0;
-    lastTime = performance.now();
-    setMode("playing");
-  });
-  ui.pauseRestartBtn.addEventListener("click", () => {
-    accumulator = 0;
-    lastTime = performance.now();
-    resetGame();
-  });
-  ui.restartBtn.addEventListener("click", () => {
-    accumulator = 0;
-    lastTime = performance.now();
-    resetGame();
-  });
-
-  window.addEventListener("resize", resizeCanvas);
-
-  // Fixed-timestep main loop for consistent physics across frame rates
-  const FIXED_DT = 1 / 60;
-  const MAX_FRAME_DT = 0.05;
-  let lastTime = performance.now();
-  let accumulator = 0;
-
-  function loop(now) {
-    const frameDt = Math.min(MAX_FRAME_DT, Math.max(0, (now - lastTime) / 1000));
-    lastTime = now;
-
-    if (state.mode === "playing") {
-      accumulator += frameDt;
-      while (accumulator >= FIXED_DT) {
-        update(FIXED_DT);
-        accumulator -= FIXED_DT;
-      }
-    } else {
-      accumulator = 0;
-    }
-
-    render();
-    requestAnimationFrame(loop);
-  }
-
-  // Boot
-  resizeCanvas();
-  syncHud();
-  setMode("menu");
-  requestAnimationFrame(loop);
-})();
+      setMode("menu");
+      requestAnimationFrame(loop);
+    }) ();
