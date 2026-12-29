@@ -230,6 +230,7 @@
 
   function resetGame() {
     state.level = state.selectedLevel;
+    state.evolutionStage = 0;
     state.score = 0;
     state.elapsed = 0;
     state.spawnTimer = 0.65;
@@ -474,11 +475,50 @@
         }
       }
 
-      // Predictable moving arena hazards
+      // Hazard evolution milestones: add new predictable directions over time
+      const minH = ARENA_MARGIN + 22;
+      const maxH = ARENA_SIZE - ARENA_MARGIN - 22;
+      if (state.evolutionStage < 1 && state.elapsed >= 10) {
+        state.evolutionStage = 1;
+        const newVertical = {
+          type: "patrol",
+          axis: "y",
+          x: state.level === 1 ? ARENA_SIZE - 170 : 150,
+          y: minH,
+          vx: 0,
+          vy: state.level === 1 ? 145 : 175,
+          min: minH,
+          max: maxH,
+          size: 24,
+          color: "#ff9f1c",
+        };
+        state.hazards.push(newVertical);
+        spawnParticles(newVertical.x, newVertical.y, newVertical.color, 16);
+      }
+
+      if (state.evolutionStage < 2 && state.elapsed >= 20) {
+        state.evolutionStage = 2;
+        const orbX = p.x > ARENA_SIZE / 2 ? minH + 40 : maxH - 40;
+        const orbY = p.y > ARENA_SIZE / 2 ? minH + 40 : maxH - 40;
+        const newOrb = {
+          type: "bounce",
+          x: orbX,
+          y: orbY,
+          vx: orbX < ARENA_SIZE / 2 ? 125 : -125,
+          vy: orbY < ARENA_SIZE / 2 ? 125 : -125,
+          size: 22,
+          color: "#facc15",
+        };
+        state.hazards.push(newOrb);
+        spawnParticles(newOrb.x, newOrb.y, newOrb.color, 18);
+      }
+
+      // Predictable moving arena hazards with gradual speed scaling
+      const speedScale = Math.min(1.65, 1 + state.elapsed * 0.012);
       const wallPadHazard = ARENA_MARGIN + 3;
       for (const h of state.hazards) {
-        h.x += h.vx * dt;
-        h.y += h.vy * dt;
+        h.x += h.vx * speedScale * dt;
+        h.y += h.vy * speedScale * dt;
 
         if (h.type === "patrol") {
           if (h.axis === "x") {
