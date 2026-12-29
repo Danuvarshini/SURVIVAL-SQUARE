@@ -54,6 +54,11 @@
       this.tone(180, 0.22, "sawtooth", 0.11, 45);
       this.tone(120, 0.26, "square", 0.07, 35);
     },
+    pickup() {
+      this.init();
+      this.tone(587.33, 0.09, "triangle", 0.08, 880);
+      setTimeout(() => this.tone(880, 0.12, "triangle", 0.07, 1174.66), 65);
+    },
     victory() {
       this.init();
       const notes = [523.25, 659.25, 783.99, 1046.5];
@@ -173,6 +178,8 @@
     player: createPlayer(),
     enemies: [],
     hazards: [],
+    powerUps: [],
+    powerUpTimer: 6,
     particles: [],
   };
 
@@ -189,6 +196,8 @@
       hp: 3,
       maxHp: 3,
       invuln: 0,
+      shieldTime: 0,
+      speedBoostTime: 0,
       trail: [],
     };
   }
@@ -403,6 +412,8 @@
     state.player = createPlayer();
     state.enemies = [];
     state.hazards = createHazardsForLevel(state.level);
+    state.powerUps = [];
+    state.powerUpTimer = 5.5;
     state.particles = [];
     syncHud();
     setMode("playing");
@@ -592,6 +603,9 @@
 
     // Smooth player movement (Arrow Keys / WASD + touch drag)
     const p = state.player;
+    if (p.shieldTime > 0) p.shieldTime = Math.max(0, p.shieldTime - dt);
+    if (p.speedBoostTime > 0) p.speedBoostTime = Math.max(0, p.speedBoostTime - dt);
+    const activeSpeed = p.speed * (p.speedBoostTime > 0 ? 1.45 : 1);
     let ix = 0;
     let iy = 0;
 
@@ -602,17 +616,17 @@
 
     if (ix !== 0 || iy !== 0) {
       const len = Math.hypot(ix, iy);
-      const targetVx = (ix / len) * p.speed;
-      const targetVy = (iy / len) * p.speed;
-      p.vx += (targetVx - p.vx) * Math.min(1, (p.accel / p.speed) * dt);
-      p.vy += (targetVy - p.vy) * Math.min(1, (p.accel / p.speed) * dt);
+      const targetVx = (ix / len) * activeSpeed;
+      const targetVy = (iy / len) * activeSpeed;
+      p.vx += (targetVx - p.vx) * Math.min(1, (p.accel / activeSpeed) * dt);
+      p.vy += (targetVy - p.vy) * Math.min(1, (p.accel / activeSpeed) * dt);
     } else if (pointer.active) {
       const toX = pointer.x - p.x;
       const toY = pointer.y - p.y;
       const dist = Math.hypot(toX, toY);
       if (dist > 4) {
-        const targetVx = (toX / dist) * p.speed;
-        const targetVy = (toY / dist) * p.speed;
+        const targetVx = (toX / dist) * activeSpeed;
+        const targetVy = (toY / dist) * activeSpeed;
         p.vx += (targetVx - p.vx) * Math.min(1, 10 * dt);
         p.vy += (targetVy - p.vy) * Math.min(1, 10 * dt);
       } else {
@@ -786,8 +800,55 @@
         }
 
           if (isPlayerTouchingHazard(p, h)) {
-            triggerGameOver(h.color);
-            return;
+            if (p.shieldTime > 0) {
+              p.shieldTime = 0;
+              p.invuln = 0.8;
+              state.flashAlpha = 0.22;
+              state.flashColor = "#34d399";
+              spawnParticles(p.x, p.y, "#34d399", 18);
+              triggerShake(6, 0.18);
+              audio.click();
+            } else if (p.invuln <= 0) {
+              triggerGameOver(h.color);
+              return;
+            }
+          }
+        }
+
+        // Collectible power-ups (temporary shield & speed boost)
+        state.powerUpTimer -= dt;
+        if (state.powerUpTimer <= 0 && state.powerUps.length < 2) {
+          const padPU = ARENA_MARGIN + 52;
+          const type = Math.random() < 0.5 ? "shield" : "speed";
+          const px = padPU + Math.random() * (ARENA_SIZE - padPU * 2);
+          const py = padPU + Math.random() * (ARENA_SIZE - padPU * 2);
+          state.powerUps.push({
+            type,
+            x: px,
+            y: py,
+            size: 22,
+            life: 10,
+            color: type === "shield" ? "#34d399" : "#facc15",
+          });
+          state.powerUpTimer = 8 + Math.random() * 4;
+        }
+
+        for (let i = state.powerUps.length - 1; i >= 0; i -= 1) {
+          const pu = state.powerUps[i];
+          pu.life -= dt;
+          if (pu.life <= 0) {
+            state.powerUps.splice(i, 1);
+            continue;
+          }
+          if (rectCircleOverlap(p.x, p.y, p.size, pu.x, pu.y, pu.size / 2 + 4, 0)) {
+            if (pu.type === "shield") {
+              p.shieldTime = 5;
+            } else {
+              p.speedBoostTime = 5;
+            }
+            spawnParticles(pu.x, pu.y, pu.color, 16);
+            audio.pickup();
+            state.powerUps.splice(i, 1);
           }
         }
 
@@ -990,8 +1051,29 @@
         // Inner pulsing spirit core
         const pulse = 1 + Math.sin(performance.now() * 0.008) * 0.16;
         const coreSize = 10 * pulse;
-        ctx.fillStyle = "#ecfeff";
+        ctx.fillStyle = p.speedBoostTime > 0 ? "#fef08a" : "#ecfeff";
         ctx.fillRect(-coreSize / 2, -coreSize / 2, coreSize, coreSize);
+
+        // Active shield ring
+        if (p.shieldTime > 0) {
+          ctx.strokeStyle = "#34d399";
+          ctx.lineWidth = 2.5;
+          ctx.shadowColor = "#34d399";
+          ctx.shadowBlur = 12;
+          ctx.beginPath();
+          ctx.arc(0, 0, half + 8 + Math.sin(performance.now() * 0.012) * 1.5, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+        // Active speed boost aura
+        if (p.speedBoostTime > 0) {
+          ctx.strokeStyle = "#facc15";
+          ctx.lineWidth = 2;
+          ctx.setLineDash([4, 4]);
+          ctx.beginPath();
+          ctx.arc(0, 0, half + 13, performance.now() * 0.005, performance.now() * 0.005 + Math.PI * 2);
+          ctx.stroke();
+          ctx.setLineDash([]);
+        }
         ctx.restore();
       }
 
@@ -1089,6 +1171,33 @@
         }
       }
 
+      function drawPowerUps() {
+        const t = performance.now() * 0.006;
+        for (const pu of state.powerUps) {
+          const bob = Math.sin(t + pu.x) * 3;
+          const r = pu.size / 2;
+          ctx.save();
+          ctx.translate(pu.x, pu.y + bob);
+          ctx.shadowColor = pu.color;
+          ctx.shadowBlur = 14;
+          ctx.fillStyle = "rgba(7, 11, 20, 0.85)";
+          ctx.beginPath();
+          ctx.arc(0, 0, r + 2, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = pu.color;
+          ctx.lineWidth = 2.5;
+          ctx.stroke();
+
+          ctx.shadowBlur = 0;
+          ctx.fillStyle = pu.color;
+          ctx.font = "800 12px 'Inter', 'Segoe UI', system-ui, sans-serif";
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillText(pu.type === "shield" ? "S" : "»", 0, 0.5);
+          ctx.restore();
+        }
+      }
+
       function render() {
         ctx.save();
         if (state.shakeTime > 0 && state.shakeMagnitude > 0) {
@@ -1099,6 +1208,7 @@
 
         drawArena();
         drawHazards();
+        drawPowerUps();
         drawParticles();
         drawEnemies();
         drawPlayer();
