@@ -154,13 +154,13 @@
 
     if (level === 2) {
       return [
-        // Two opposite horizontal sweepers
+        // Two faster opposite horizontal sweepers
         {
           type: "patrol",
           axis: "x",
           x: min + 30,
-          y: 150,
-          vx: 185,
+          y: 145,
+          vx: 210,
           vy: 0,
           min,
           max,
@@ -171,36 +171,51 @@
           type: "patrol",
           axis: "x",
           x: max - 30,
-          y: ARENA_SIZE - 150,
-          vx: -185,
+          y: ARENA_SIZE - 145,
+          vx: -210,
           vy: 0,
           min,
           max,
           size: 26,
           color: "#ff2e63",
         },
-        // Vertical center sweeper
+        // Faster vertical center sweeper
         {
           type: "patrol",
           axis: "y",
           x: mid,
           y: min + 40,
           vx: 0,
-          vy: 165,
+          vy: 195,
           min,
           max,
           size: 26,
           color: "#ff6b35",
         },
-        // Diagonal bouncing hazard
+        // Diagonal bouncing orb
         {
           type: "bounce",
-          x: 160,
-          y: 440,
-          vx: 135,
-          vy: -135,
+          x: 150,
+          y: 450,
+          vx: 155,
+          vy: -155,
           size: 24,
           color: "#facc15",
+        },
+        // Orbiting hazard circling the arena center
+        {
+          type: "orbit",
+          cx: mid,
+          cy: mid,
+          radius: 135,
+          angle: 0,
+          angularSpeed: 1.55,
+          x: mid + 135,
+          y: mid,
+          vx: 0,
+          vy: 0,
+          size: 24,
+          color: "#fb923c",
         },
       ];
     }
@@ -388,7 +403,7 @@
   }
 
   function isPlayerTouchingHazard(p, h) {
-    if (h.type === "bounce") {
+    if (h.type === "bounce" || h.type === "orbit") {
       return rectCircleOverlap(p.x, p.y, p.size, h.x, h.y, h.size / 2, 1);
     }
     return rectsOverlap(p.x, p.y, p.size, h.x, h.y, h.size, 1);
@@ -591,8 +606,14 @@
       const speedScale = Math.min(1.65, 1 + state.elapsed * 0.012);
       const wallPadHazard = ARENA_MARGIN + 3;
       for (const h of state.hazards) {
-        h.x += h.vx * speedScale * dt;
-        h.y += h.vy * speedScale * dt;
+        if (h.type === "orbit") {
+          h.angle += h.angularSpeed * speedScale * dt;
+          h.x = h.cx + Math.cos(h.angle) * h.radius;
+          h.y = h.cy + Math.sin(h.angle) * h.radius;
+        } else {
+          h.x += h.vx * speedScale * dt;
+          h.y += h.vy * speedScale * dt;
+        }
 
         if (h.type === "patrol") {
           if (h.axis === "x") {
@@ -885,6 +906,16 @@
             ctx.stroke();
             ctx.setLineDash([]);
             ctx.restore();
+          } else if (h.type === "orbit") {
+            ctx.save();
+            ctx.strokeStyle = "rgba(251, 146, 60, 0.24)";
+            ctx.lineWidth = 2;
+            ctx.setLineDash([6, 8]);
+            ctx.beginPath();
+            ctx.arc(h.cx, h.cy, h.radius, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.setLineDash([]);
+            ctx.restore();
           }
 
           // Draw high-contrast hazard body
@@ -895,7 +926,7 @@
           ctx.shadowBlur = 14;
           ctx.fillStyle = h.color;
 
-          if (h.type === "bounce") {
+          if (h.type === "bounce" || h.type === "orbit") {
             ctx.beginPath();
             ctx.arc(0, 0, half, 0, Math.PI * 2);
             ctx.fill();
