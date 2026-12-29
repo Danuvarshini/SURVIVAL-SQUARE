@@ -28,8 +28,8 @@
           <span class="value" id="bestValue">0</span>
         </div>
         <div class="stat">
-          <span class="label">TIME</span>
-          <span class="value" id="timeValue">0.0s</span>
+          <span class="label">LEFT</span>
+          <span class="value countdown" id="timeValue">30.0s</span>
         </div>
         <div class="stat">
           <span class="label">HP</span>
@@ -37,6 +37,16 @@
         </div>
       </div>
     </header>
+
+    <div class="progress-wrap" aria-label="Survival progress">
+      <div class="progress-meta">
+        <span id="progressLabel">LEVEL 1 SURVIVAL</span>
+        <span id="progressPercent">0%</span>
+      </div>
+      <div class="progress-track">
+        <div class="progress-fill" id="progressFill"></div>
+      </div>
+    </div>
 
     <section class="arena-shell">
       <canvas

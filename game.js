@@ -1,6 +1,7 @@
 (() => {
   "use strict";
 
+  const LEVEL_DURATION = 30;
   const ARENA_SIZE = 600;
   const ARENA_MARGIN = 26;
   const FLOOR_SIZE = ARENA_SIZE - ARENA_MARGIN * 2;
@@ -44,6 +45,9 @@
     score: document.getElementById("scoreValue"),
     best: document.getElementById("bestValue"),
     time: document.getElementById("timeValue"),
+    progressLabel: document.getElementById("progressLabel"),
+    progressPercent: document.getElementById("progressPercent"),
+    progressFill: document.getElementById("progressFill"),
     hp: document.getElementById("hpValue"),
     status: document.getElementById("statusPill"),
     overlay: document.getElementById("overlay"),
@@ -248,7 +252,24 @@
     ui.level.textContent = String(state.level);
     ui.score.textContent = Math.floor(state.score);
     ui.best.textContent = Math.floor(state.best);
-    ui.time.textContent = `${state.elapsed.toFixed(1)}s`;
+
+    const isLvl2 = state.level === 2;
+    const phaseElapsed =
+      state.selectedLevel === 1 && isLvl2
+        ? Math.max(0, state.elapsed - LEVEL_DURATION)
+        : state.elapsed;
+    const remaining = Math.max(0, LEVEL_DURATION - phaseElapsed);
+    const pct = Math.min(100, Math.max(0, (phaseElapsed / LEVEL_DURATION) * 100));
+
+    ui.time.textContent = `${remaining.toFixed(1)}s`;
+    ui.time.classList.toggle("level-2", isLvl2);
+    ui.progressLabel.textContent = isLvl2
+      ? "LEVEL 2 SURVIVAL"
+      : "LEVEL 1 SURVIVAL";
+    ui.progressPercent.textContent = `${Math.floor(pct)}%`;
+    ui.progressFill.style.width = `${pct.toFixed(1)}%`;
+    ui.progressFill.classList.toggle("level-2", isLvl2);
+
     const filled = "♥".repeat(Math.max(0, state.player.hp));
     const empty = "♡".repeat(Math.max(0, state.player.maxHp - state.player.hp));
     ui.hp.textContent = filled + empty;
