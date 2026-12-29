@@ -20,8 +20,8 @@
       borderGlow: "rgba(34, 211, 238, 0.45)",
       accent: "#38bdf8",
       corner: "#67e8f9",
-      speedMult: 1,
-      spawnMult: 1,
+      speedMult: 0.85,
+      spawnMult: 1.45,
     },
     2: {
       name: "SOLAR FORGE",
@@ -195,39 +195,39 @@
       ];
     }
 
-    // Level 1: simple, clearly readable horizontal + vertical patrol hazards
+    // Level 1: easy, welcoming introductory patrol hazards (slow & well spaced)
     return [
       {
         type: "patrol",
         axis: "x",
         x: min + 20,
-        y: 165,
-        vx: 145,
+        y: 135,
+        vx: 105,
         vy: 0,
         min,
         max,
-        size: 26,
+        size: 24,
         color: "#ff2e63",
       },
       {
         type: "patrol",
         axis: "x",
         x: max - 20,
-        y: ARENA_SIZE - 165,
-        vx: -145,
+        y: ARENA_SIZE - 135,
+        vx: -105,
         vy: 0,
         min,
         max,
-        size: 26,
+        size: 24,
         color: "#ff2e63",
       },
       {
         type: "patrol",
         axis: "y",
-        x: 170,
-        y: mid,
+        x: 130,
+        y: min + 20,
         vx: 0,
-        vy: 135,
+        vy: 95,
         min,
         max,
         size: 24,
@@ -720,6 +720,21 @@
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
         ctx.fillText(`LVL 0${state.level}`, cx, cy - 125);
+
+        // Subtle Level 1 onboarding hints (first 12s)
+        if (state.mode === "playing" && state.level === 1 && state.elapsed < 12) {
+          let tip = "";
+          if (state.elapsed < 4) {
+            tip = "MOVE: WASD / ARROW KEYS";
+          } else if (state.elapsed < 8) {
+            tip = "AVOID HAZARDS • 1 HIT = GAME OVER";
+          } else {
+            tip = "SURVIVE 30s TO UNLOCK LEVEL 2";
+          }
+          ctx.fillStyle = "rgba(103, 232, 249, 0.65)";
+          ctx.font = "700 13px 'Inter', 'Segoe UI', system-ui, sans-serif";
+          ctx.fillText(tip, cx, ARENA_SIZE - m - 22);
+        }
 
         // Subtle floor vignette
         const grad = ctx.createRadialGradient(cx, cy, inner * 0.25, cx, cy, inner * 0.72);
