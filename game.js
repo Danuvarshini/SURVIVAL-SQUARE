@@ -396,6 +396,8 @@
     state.spawnTimer = 0.65;
     state.shakeTime = 0;
     state.shakeMagnitude = 0;
+    state.flashAlpha = 0;
+    pointer.active = false;
     state.player = createPlayer();
     state.enemies = [];
     state.hazards = createHazardsForLevel(state.level);
@@ -1215,11 +1217,15 @@
         resetGame();
       });
       ui.restartBtn.addEventListener("click", () => {
+        audio.click();
+        audio.startMusic();
         accumulator = 0;
         lastTime = performance.now();
         resetGame();
       });
       ui.nextLevelBtn.addEventListener("click", () => {
+        audio.click();
+        audio.startMusic();
         state.selectedLevel = 2;
         ui.levelBtns.forEach((b) =>
           b.classList.toggle("active", Number(b.dataset.level) === 2)
@@ -1229,6 +1235,8 @@
         resetGame();
       });
       ui.replayLevel1Btn.addEventListener("click", () => {
+        audio.click();
+        audio.startMusic();
         state.selectedLevel = 1;
         ui.levelBtns.forEach((b) =>
           b.classList.toggle("active", Number(b.dataset.level) === 1)
