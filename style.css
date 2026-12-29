@@ -113,6 +113,36 @@ body {
   letter-spacing: 0.08em;
 }
 
+.mute-btn {
+  appearance: none;
+  cursor: pointer;
+  width: 32px;
+  height: 32px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 8px;
+  border: 1px solid rgba(56, 189, 248, 0.35);
+  background: rgba(15, 23, 42, 0.9);
+  color: var(--text);
+  font-size: 0.95rem;
+  transition: border-color 0.15s ease, background 0.15s ease, transform 0.1s ease;
+}
+
+.mute-btn:hover {
+  border-color: var(--cyan);
+  background: rgba(34, 211, 238, 0.14);
+}
+
+.mute-btn:active {
+  transform: scale(0.94);
+}
+
+.mute-btn.muted {
+  opacity: 0.6;
+  border-color: rgba(148, 163, 184, 0.3);
+}
+
 .countdown {
   color: var(--cyan);
 }

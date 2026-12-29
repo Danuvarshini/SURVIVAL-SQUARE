@@ -11,6 +11,76 @@
   const GRID_STEP = 44;
   const STORAGE_KEY = "survival_square_best_v1";
   const UNLOCK_KEY = "survival_square_lvl2_unlocked_v1";
+  const MUTE_KEY = "survival_square_muted_v1";
+
+  // Lightweight Web Audio API arcade sound & music engine
+  const audio = {
+    ctx: null,
+    muted: localStorage.getItem(MUTE_KEY) === "1",
+    musicTimer: null,
+    step: 0,
+    init() {
+      if (!this.ctx) {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (AudioCtx) this.ctx = new AudioCtx();
+      }
+      if (this.ctx && this.ctx.state === "suspended") {
+        this.ctx.resume().catch(() => {});
+      }
+    },
+    tone(freq, dur, type = "square", vol = 0.06, slideTo = null) {
+      if (this.muted || !this.ctx) return;
+      const now = this.ctx.currentTime;
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, now);
+      if (slideTo !== null) {
+        osc.frequency.exponentialRampToValueAtTime(Math.max(20, slideTo), now + dur);
+      }
+      gain.gain.setValueAtTime(vol, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+      osc.connect(gain);
+      gain.connect(this.ctx.destination);
+      osc.start(now);
+      osc.stop(now + dur);
+    },
+    click() {
+      this.init();
+      this.tone(520, 0.06, "triangle", 0.07, 680);
+    },
+    hit() {
+      this.init();
+      this.tone(180, 0.22, "sawtooth", 0.11, 45);
+      this.tone(120, 0.26, "square", 0.07, 35);
+    },
+    victory() {
+      this.init();
+      const notes = [523.25, 659.25, 783.99, 1046.5];
+      notes.forEach((n, i) => {
+        setTimeout(() => this.tone(n, 0.16, "triangle", 0.08), i * 110);
+      });
+    },
+    startMusic() {
+      if (this.musicTimer) return;
+      const bass = [110, 110, 130.81, 146.83, 110, 110, 164.81, 146.83];
+      this.musicTimer = setInterval(() => {
+        if (this.muted || !this.ctx || state.mode !== "playing") return;
+        const note = bass[this.step % bass.length];
+        this.tone(state.level === 2 ? note * 1.12 : note, 0.14, "triangle", 0.025);
+        this.step += 1;
+      }, 220);
+    },
+    toggleMute() {
+      this.muted = !this.muted;
+      localStorage.setItem(MUTE_KEY, this.muted ? "1" : "0");
+      if (!this.muted) {
+        this.init();
+        this.click();
+      }
+      syncMuteUi();
+    },
+  };
 
   const LEVELS = {
     1: {
@@ -53,6 +123,7 @@
     progressPercent: document.getElementById("progressPercent"),
     progressFill: document.getElementById("progressFill"),
     hp: document.getElementById("hpValue"),
+    muteBtn: document.getElementById("muteBtn"),
     status: document.getElementById("statusPill"),
     overlay: document.getElementById("overlay"),
     menuPanel: document.getElementById("menuPanel"),
@@ -435,10 +506,21 @@
     return rectsOverlap(p.x, p.y, p.size, h.x, h.y, h.size, 1);
   }
 
+  function syncMuteUi() {
+    if (!ui.muteBtn) return;
+    ui.muteBtn.textContent = audio.muted ? "🔇" : "🔊";
+    ui.muteBtn.classList.toggle("muted", audio.muted);
+    ui.muteBtn.setAttribute(
+      "aria-label",
+      audio.muted ? "Unmute sound" : "Mute sound"
+    );
+  }
+
   function triggerGameOver(impactColor) {
     state.player.hp = 0;
     state.flashAlpha = 0.35;
     state.flashColor = impactColor;
+    audio.hit();
     spawnParticles(state.player.x, state.player.y, impactColor, 24);
     triggerShake(12, 0.32);
 
@@ -478,6 +560,7 @@
         localStorage.setItem(STORAGE_KEY, String(state.best));
       }
       spawnParticles(state.player.x, state.player.y, "#34d399", 28);
+      audio.victory();
       const eyebrow = ui.victoryPanel.querySelector(".eyebrow");
       const subtitle = ui.victoryPanel.querySelector(".subtitle");
       if (state.level === 2) {
@@ -1112,10 +1195,15 @@
       });
 
       ui.startBtn.addEventListener("click", () => {
+        audio.click();
+        audio.startMusic();
         accumulator = 0;
         lastTime = performance.now();
         resetGame();
       });
+      if (ui.muteBtn) {
+        ui.muteBtn.addEventListener("click", () => audio.toggleMute());
+      }
       ui.resumeBtn.addEventListener("click", () => {
         accumulator = 0;
         lastTime = performance.now();
@@ -1178,6 +1266,7 @@
 
       // Boot
       resizeCanvas();
+      syncMuteUi();
       syncLevelLockUi();
       syncHud();
       setMode("menu");
