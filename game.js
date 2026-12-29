@@ -124,6 +124,8 @@
     progressFill: document.getElementById("progressFill"),
     hp: document.getElementById("hpValue"),
     muteBtn: document.getElementById("muteBtn"),
+    pauseBtn: document.getElementById("pauseBtn"),
+    mainMenuBtn: document.getElementById("mainMenuBtn"),
     status: document.getElementById("statusPill"),
     overlay: document.getElementById("overlay"),
     menuPanel: document.getElementById("menuPanel"),
@@ -1205,6 +1207,34 @@
       });
       if (ui.muteBtn) {
         ui.muteBtn.addEventListener("click", () => audio.toggleMute());
+      }
+      if (ui.pauseBtn) {
+        ui.pauseBtn.addEventListener("click", () => {
+          audio.click();
+          if (state.mode === "playing") {
+            setMode("paused");
+          } else if (state.mode === "paused") {
+            accumulator = 0;
+            lastTime = performance.now();
+            setMode("playing");
+          }
+        });
+      }
+      if (ui.mainMenuBtn) {
+        ui.mainMenuBtn.addEventListener("click", () => {
+          audio.click();
+          keys.clear();
+          pointer.active = false;
+          accumulator = 0;
+          lastTime = performance.now();
+          state.enemies = [];
+          state.hazards = [];
+          state.particles = [];
+          state.level = state.selectedLevel;
+          syncLevelLockUi();
+          syncHud();
+          setMode("menu");
+        });
       }
       ui.resumeBtn.addEventListener("click", () => {
         accumulator = 0;
