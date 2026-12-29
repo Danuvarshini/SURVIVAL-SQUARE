@@ -98,8 +98,8 @@
       borderGlow: "rgba(34, 211, 238, 0.45)",
       accent: "#38bdf8",
       corner: "#67e8f9",
-      speedMult: 0.85,
-      spawnMult: 1.45,
+      speedMult: 0.65,
+      spawnMult: 2.0,
     },
     2: {
       name: "SOLAR FORGE",
@@ -111,8 +111,8 @@
       borderGlow: "rgba(251, 191, 36, 0.42)",
       accent: "#fb7185",
       corner: "#fde68a",
-      speedMult: 1.22,
-      spawnMult: 0.82,
+      speedMult: 0.9,
+      spawnMult: 1.25,
     },
   };
 
@@ -242,13 +242,13 @@
 
     if (level === 2) {
       return [
-        // Two faster opposite horizontal sweepers
+        // Two balanced opposite horizontal sweepers
         {
           type: "patrol",
           axis: "x",
           x: min + 30,
           y: 145,
-          vx: 210,
+          vx: 145,
           vy: 0,
           min,
           max,
@@ -260,21 +260,21 @@
           axis: "x",
           x: max - 30,
           y: ARENA_SIZE - 145,
-          vx: -210,
+          vx: -145,
           vy: 0,
           min,
           max,
           size: 26,
           color: "#ff2e63",
         },
-        // Faster vertical center sweeper
+        // Balanced vertical center sweeper
         {
           type: "patrol",
           axis: "y",
           x: mid,
           y: min + 40,
           vx: 0,
-          vy: 195,
+          vy: 130,
           min,
           max,
           size: 26,
@@ -285,8 +285,8 @@
           type: "bounce",
           x: 150,
           y: 450,
-          vx: 155,
-          vy: -155,
+          vx: 115,
+          vy: -115,
           size: 24,
           color: "#facc15",
         },
@@ -295,8 +295,8 @@
           type: "bounce",
           x: ARENA_SIZE - 150,
           y: 150,
-          vx: -145,
-          vy: 145,
+          vx: -110,
+          vy: 110,
           size: 22,
           color: "#f97316",
         },
@@ -307,7 +307,7 @@
           x: ARENA_SIZE - 120,
           y: max - 40,
           vx: 0,
-          vy: -175,
+          vy: -120,
           min,
           max,
           size: 22,
@@ -320,7 +320,7 @@
           cy: mid,
           radius: 135,
           angle: 0,
-          angularSpeed: 1.55,
+          angularSpeed: 1.05,
           x: mid + 135,
           y: mid,
           vx: 0,
@@ -338,7 +338,7 @@
         axis: "x",
         x: min + 20,
         y: 135,
-        vx: 105,
+        vx: 85,
         vy: 0,
         min,
         max,
@@ -350,7 +350,7 @@
         axis: "x",
         x: max - 20,
         y: ARENA_SIZE - 135,
-        vx: -105,
+        vx: -85,
         vy: 0,
         min,
         max,
@@ -363,7 +363,7 @@
         x: 130,
         y: min + 20,
         vx: 0,
-        vy: 95,
+        vy: 75,
         min,
         max,
         size: 24,
@@ -682,7 +682,7 @@
     if (state.spawnTimer <= 0) {
       spawnEnemy();
       const lvl = LEVELS[state.level] || LEVELS[1];
-      const interval = Math.max(0.28, (1.05 - state.elapsed * 0.015) * lvl.spawnMult);
+      const interval = Math.max(0.55, (1.45 - state.elapsed * 0.012) * lvl.spawnMult);
       state.spawnTimer = interval;
     }
 
@@ -750,8 +750,8 @@
         spawnParticles(newOrb.x, newOrb.y, newOrb.color, 18);
       }
 
-      // Predictable moving arena hazards with gradual speed scaling
-      const speedScale = Math.min(1.65, 1 + state.elapsed * 0.012);
+      // Predictable moving arena hazards with gentle speed scaling
+      const speedScale = Math.min(1.3, 1 + state.elapsed * 0.007);
       const wallPadHazard = ARENA_MARGIN + 3;
       for (const h of state.hazards) {
         if (h.type === "orbit") {
@@ -830,7 +830,7 @@
             life: 10,
             color: type === "shield" ? "#34d399" : "#facc15",
           });
-          state.powerUpTimer = 8 + Math.random() * 4;
+          state.powerUpTimer = 6 + Math.random() * 3;
         }
 
         for (let i = state.powerUps.length - 1; i >= 0; i -= 1) {
