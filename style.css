@@ -232,6 +232,16 @@ canvas {
   color: var(--danger);
 }
 
+.eyebrow.victory {
+  color: #34d399;
+}
+
+.status-pill.victory {
+  color: #34d399;
+  border-color: rgba(52, 211, 153, 0.45);
+  background: rgba(52, 211, 153, 0.1);
+}
+
 .panel h2 {
   margin: 0 0 10px;
   font-size: 1.55rem;

@@ -54,7 +54,13 @@
     overlay: document.getElementById("overlay"),
     menuPanel: document.getElementById("menuPanel"),
     pausePanel: document.getElementById("pausePanel"),
+    victoryPanel: document.getElementById("victoryPanel"),
     gameOverPanel: document.getElementById("gameOverPanel"),
+    victoryScore: document.getElementById("victoryScore"),
+    victoryTime: document.getElementById("victoryTime"),
+    victoryBest: document.getElementById("victoryBest"),
+    nextLevelBtn: document.getElementById("nextLevelBtn"),
+    replayLevel1Btn: document.getElementById("replayLevel1Btn"),
     finalScore: document.getElementById("finalScore"),
     finalTime: document.getElementById("finalTime"),
     finalBest: document.getElementById("finalBest"),
@@ -120,6 +126,7 @@
 
     ui.menuPanel.classList.toggle("hidden", nextMode !== "menu");
     ui.pausePanel.classList.toggle("hidden", nextMode !== "paused");
+    ui.victoryPanel.classList.toggle("hidden", nextMode !== "victory");
     ui.gameOverPanel.classList.toggle("hidden", nextMode !== "gameover");
     ui.overlay.classList.toggle("hidden", nextMode === "playing");
 
@@ -131,6 +138,9 @@
     } else if (nextMode === "paused") {
       ui.status.textContent = "PAUSED";
       ui.status.classList.add("paused");
+    } else if (nextMode === "victory") {
+      ui.status.textContent = "VICTORY";
+      ui.status.classList.add("victory");
     } else if (nextMode === "gameover") {
       ui.status.textContent = "GAME OVER";
       ui.status.classList.add("gameover");
@@ -411,17 +421,24 @@
     state.elapsed += dt;
     state.score += dt * 10;
 
-    // Completing Level 1 (30s) unlocks Level 2 and advances
+    // Completing Level 1 (30s) unlocks Level 2 and shows the Victory screen
     if (state.level === 1 && state.elapsed >= LEVEL_DURATION) {
       if (!state.level2Unlocked) {
         state.level2Unlocked = true;
         localStorage.setItem(UNLOCK_KEY, "1");
         syncLevelLockUi();
       }
-      state.level = 2;
-      state.hazards = createHazardsForLevel(2);
-      spawnParticles(ARENA_SIZE / 2, ARENA_SIZE / 2, LEVELS[2].border, 22);
-      triggerShake(6, 0.2);
+      if (state.score > state.best) {
+        state.best = Math.floor(state.score);
+        localStorage.setItem(STORAGE_KEY, String(state.best));
+      }
+      spawnParticles(state.player.x, state.player.y, "#34d399", 26);
+      ui.victoryScore.textContent = Math.floor(state.score);
+      ui.victoryTime.textContent = `${LEVEL_DURATION.toFixed(1)}s`;
+      ui.victoryBest.textContent = Math.floor(state.best);
+      syncHud();
+      setMode("victory");
+      return;
     }
 
     // Smooth player movement (Arrow Keys / WASD + touch drag)
@@ -1021,6 +1038,24 @@
         resetGame();
       });
       ui.restartBtn.addEventListener("click", () => {
+        accumulator = 0;
+        lastTime = performance.now();
+        resetGame();
+      });
+      ui.nextLevelBtn.addEventListener("click", () => {
+        state.selectedLevel = 2;
+        ui.levelBtns.forEach((b) =>
+          b.classList.toggle("active", Number(b.dataset.level) === 2)
+        );
+        accumulator = 0;
+        lastTime = performance.now();
+        resetGame();
+      });
+      ui.replayLevel1Btn.addEventListener("click", () => {
+        state.selectedLevel = 1;
+        ui.levelBtns.forEach((b) =>
+          b.classList.toggle("active", Number(b.dataset.level) === 1)
+        );
         accumulator = 0;
         lastTime = performance.now();
         resetGame();
